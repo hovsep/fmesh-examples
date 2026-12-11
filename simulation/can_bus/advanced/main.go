@@ -79,7 +79,7 @@ func main() {
 	fmt.Println("============================================")
 	fmt.Println("  Simulation Complete")
 	fmt.Println("============================================")
-	fmt.Printf("  Mesh ran %d cycles in %s\n", runResult.Cycles.Len(), runResult.Duration())
+	fmt.Printf("  Mesh ran %d cycles in %s\n", runResult.Cycles.Last().Number(), runResult.Duration())
 	fmt.Println("  Diagnostic requests routed: Laptop → USB → OBD → CAN Bus → ECUs")
 	fmt.Println("  ECUs processed matching requests; responses flowed back through the bus.")
 	fmt.Println()
