@@ -90,7 +90,7 @@ func collectLow(this *component.Component, allLow []physical.Voltage) ([]physica
 	for sig := range this.InputByName(common.PortCANL).Signals().All() {
 		v, ok := sig.Payload().(physical.Voltage)
 		if !ok {
-			this.Logger().Println("bus received corrupted voltage on CAN_L wire")
+			this.Logger().Warn("received corrupted voltage", "wire", "CAN_L", "payload", sig.Payload())
 		}
 
 		allLow = append(allLow, v)
@@ -104,7 +104,7 @@ func collectHigh(this *component.Component, allHigh []physical.Voltage) ([]physi
 	for sig := range this.InputByName(common.PortCANH).Signals().All() {
 		v, ok := sig.Payload().(physical.Voltage)
 		if !ok {
-			this.Logger().Println("bus received corrupted voltage on CAN_H wire")
+			this.Logger().Warn("received corrupted voltage", "wire", "CAN_H", "payload", sig.Payload())
 		}
 
 		allHigh = append(allHigh, v)
@@ -149,7 +149,7 @@ func doWiredAND(this *component.Component, allLow, allHigh []physical.Voltage) e
 	busLow := slices.Min(allLow)
 	busHigh := slices.Max(allHigh)
 
-	this.Logger().Printf("bus voltage is L:%v / H:%v", busLow, busHigh)
+	this.Logger().Debug("bus voltage", "low", busLow, "high", busHigh)
 
 	if err := this.OutputByName(common.PortCANL).PutSignals(signal.New(busLow)); err != nil {
 		return err

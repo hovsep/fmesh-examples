@@ -80,7 +80,7 @@ func acceptActivityCommands(_ context.Context, this *component.Component) error 
 		case VerbStart:
 			intensity := args.ValueOrDefault(ScalarIntensity, RestingIntensity)
 			if intensity < RestingIntensity {
-				this.Logger().Printf("activity intensity %v is below resting, clamping\n", intensity)
+				this.Logger().Warn("activity intensity is below resting, clamping", "intensity", intensity)
 				intensity = RestingIntensity
 			}
 			this.State().Set(ActivityIntensity, intensity)
@@ -89,7 +89,7 @@ func acceptActivityCommands(_ context.Context, this *component.Component) error 
 		case VerbStop:
 			stopActivity(this)
 		default:
-			this.Logger().Printf("unknown activity command %q\n", name)
+			this.Logger().Warn("unknown activity command", "command", name)
 		}
 		return nil
 	})

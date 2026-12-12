@@ -77,7 +77,7 @@ func acceptTraumaCommands(_ context.Context, this *component.Component) error {
 			this.State().Update(PendingBleedMl, func(v any) any {
 				return v.(float64) + volume
 			})
-			this.Logger().Printf("bleeding %.0f mL", volume)
+			this.Logger().Info("bleeding", "volume_ml", volume)
 		}
 		return nil
 	})

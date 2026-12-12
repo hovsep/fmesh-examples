@@ -71,7 +71,7 @@ func acceptExcretionCommands(_ context.Context, this *component.Component) error
 			this.State().Set(PendingDefecation, true)
 			this.State().Update(TotalDefecations, func(v any) any { return v.(float64) + 1 })
 		default:
-			this.Logger().Printf("unknown excretion command %q\n", name)
+			this.Logger().Warn("unknown excretion command", "command", name)
 		}
 		return nil
 	})

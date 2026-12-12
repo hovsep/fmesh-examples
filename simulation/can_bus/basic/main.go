@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"time"
 
@@ -75,9 +76,7 @@ func main() {
 			break
 		}
 
-		fm.Logger().Println("======================")
-		fm.Logger().Printf("Run #%d", runCycle)
-		fm.Logger().Println("======================")
+		fm.Logger().Info("run started", "run", runCycle)
 
 		if _, err = fm.Run(context.Background()); err != nil {
 			break
@@ -109,6 +108,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 	fm, err := fmesh.New("can_bus_sim_v0",
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new mesh: %w", err)
@@ -159,14 +159,14 @@ func getNode(name string, id int) (*component.Component, error) {
 		}),
 		component.WithInputs(portIn),
 		component.WithOutputs(portOut),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			myId := this.State().Get(stateNodeId).(int)
 			validFrames := make([]CanFrame, 0)
 
 			for sig := range this.InputByName(portIn).Signals().All() {
 				canFrame, ok := sig.Payload().(CanFrame)
 				if !ok {
-					this.Logger().Printf("Invalid frame received, skipping: %v", sig.Payload())
+					this.Logger().WarnContext(ctx, "invalid frame received, skipping", "payload", sig.Payload())
 					if err := this.OutputByName(portOut).PutSignals(
 						signal.New(
 							CanFrame{
@@ -184,7 +184,7 @@ func getNode(name string, id int) (*component.Component, error) {
 				}
 
 				if canFrame.Id != myId {
-					this.Logger().Printf("Frame ID mismatch: expected %d, got %d", myId, canFrame.Id)
+					this.Logger().InfoContext(ctx, "frame id mismatch", "expected", myId, "got", canFrame.Id)
 					continue
 				}
 
@@ -196,7 +196,7 @@ func getNode(name string, id int) (*component.Component, error) {
 			}
 
 			for _, frame := range validFrames {
-				this.Logger().Printf("Processing data: %s", frame.Data)
+				this.Logger().InfoContext(ctx, "processing data", "data", string(frame.Data))
 			}
 
 			return nil

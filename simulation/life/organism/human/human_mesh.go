@@ -2,6 +2,8 @@ package human
 
 import (
 	"fmt"
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/hovsep/fmesh"
@@ -28,6 +30,7 @@ func getHumanMesh() (*fmesh.FMesh, error) {
 	mesh, err := fmesh.New(meshName,
 		fmesh.WithUnlimitedCycles(),
 		fmesh.WithTimeLimit(5*time.Second),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create human mesh: %w", err)

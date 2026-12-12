@@ -30,7 +30,7 @@ type LogicDescriptor struct {
 }
 
 func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
-	af := func(_ context.Context, this *component.Component) error {
+	af := func(ctx context.Context, this *component.Component) error {
 		for sig := range this.InputByName(common.PortCANRx).Signals().All() {
 			frame, ok := sig.Payload().(*codec.Frame)
 			if !ok {
@@ -47,12 +47,18 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 			if frame.Id == FunctionalRequestID {
 				addressingMode = FunctionalAddressing
 			}
-			this.Logger().Printf("received ISO-TP request: addressing mode: %s, req address: 0x%02X, sid: 0x%02X(%s), pid: 0x%02X(%s)", addressingMode, frame.Id, isoReq.ServiceID, isoReq.ServiceID.ToString(), isoReq.PID, isoReq.PID.ToString())
+			this.Logger().InfoContext(ctx, "received ISO-TP request",
+				"addressing_mode", addressingMode,
+				"req_address", fmt.Sprintf("0x%02X", frame.Id),
+				"sid", fmt.Sprintf("0x%02X(%s)", isoReq.ServiceID, isoReq.ServiceID.ToString()),
+				"pid", fmt.Sprintf("0x%02X(%s)", isoReq.PID, isoReq.PID.ToString()),
+			)
 
 			if addressingMode == PhysicalAddressing && frame.Id != ld.PhysicalAddress {
-				this.Logger().Printf(
-					"skipping request: frame ID 0x%03X does not match physical address 0x%02X(AddressingMode: %v)",
-					frame.Id, ld.PhysicalAddress, addressingMode,
+				this.Logger().InfoContext(ctx, "skipping request: frame ID does not match physical address",
+					"frame_id", fmt.Sprintf("0x%03X", frame.Id),
+					"physical_address", fmt.Sprintf("0x%02X", ld.PhysicalAddress),
+					"addressing_mode", addressingMode,
 				)
 				continue
 			}
@@ -69,7 +75,7 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 
 			reqHandler, ok := params[isoReq.PID]
 			if !ok {
-				this.Logger().Printf("skipping request: parameter 0x%02X (%s) is not supported", isoReq.PID, isoReq.PID.ToString())
+				this.Logger().InfoContext(ctx, "skipping request: parameter is not supported", "pid", fmt.Sprintf("0x%02X(%s)", isoReq.PID, isoReq.PID.ToString()))
 				continue
 			}
 
@@ -86,7 +92,12 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 			if err := this.OutputByName(common.PortCANTx).PutSignals(signal.New(respCANFrame)); err != nil {
 				return err
 			}
-			this.Logger().Printf("sending ISO-TP response: addressing mode: %s, req address: 0x%03X, sid: 0x%02X, pid: 0x%02X", addressingMode, respCANFrame.Id, isoResp.ServiceID, isoResp.PID)
+			this.Logger().InfoContext(ctx, "sending ISO-TP response",
+				"addressing_mode", addressingMode,
+				"resp_address", fmt.Sprintf("0x%03X", respCANFrame.Id),
+				"sid", fmt.Sprintf("0x%02X", isoResp.ServiceID),
+				"pid", fmt.Sprintf("0x%02X", isoResp.PID),
+			)
 		}
 
 		return nil

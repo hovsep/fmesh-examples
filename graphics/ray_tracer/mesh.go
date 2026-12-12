@@ -1,6 +1,9 @@
 package main
 
 import (
+	"log/slog"
+	"os"
+
 	"github.com/hovsep/fmesh"
 	"github.com/hovsep/fmesh-examples/graphics/ray_tracer/common"
 	"github.com/hovsep/fmesh-examples/graphics/ray_tracer/imaging"
@@ -78,6 +81,7 @@ func getMesh() (*fmesh.FMesh, error) {
 		fmesh.WithDescription("Wavefront ray tracer rendering an animated GIF"),
 		fmesh.WithUnlimitedCycles(),
 		fmesh.WithUnlimitedTime(),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, err

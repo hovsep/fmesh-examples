@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
-	"os"
+	"log/slog"
 
 	"github.com/hovsep/fmesh-examples/simulation/can_bus/advanced/can/codec"
 	"github.com/hovsep/fmesh-examples/simulation/can_bus/advanced/can/common"
@@ -32,8 +31,6 @@ var (
 // which converts frames to bits and vice versa
 func New(unitName string) (*component.Component, error) {
 	c, err := component.New("can_controller-"+unitName,
-		// Own logger, because refreshLoggerPrefix changes the prefix and the mesh logger is shared by all components
-		component.WithLogger(log.New(os.Stdout, "", log.LstdFlags|log.Lmsgprefix)),
 		component.WithInputs(common.PortCANTx, common.PortCANRx),                              // Frame in, bits in
 		component.WithOutputs(common.PortCANTx, common.PortCANRx, common.PortControllerState), // Bits out, frame out, notify when bus is idle
 		component.WithInitialState(func(state component.State) {
@@ -52,8 +49,6 @@ func New(unitName string) (*component.Component, error) {
 				}))
 				err = errors.Join(err, reportErr)
 			}()
-
-			refreshLoggerPrefix(this)
 
 			err = handleIncomingFrames(ctx, this)
 			if err != nil {
@@ -78,7 +73,7 @@ func New(unitName string) (*component.Component, error) {
 }
 
 // Enqueue new frames coming from MCU
-func handleIncomingFrames(_ context.Context, this *component.Component) error {
+func handleIncomingFrames(ctx context.Context, this *component.Component) error {
 	txQueue := this.State().Get(stateKeyTxQueue).(TxQueue)
 	defer func() {
 		this.State().Set(stateKeyTxQueue, txQueue)
@@ -99,7 +94,7 @@ func handleIncomingFrames(_ context.Context, this *component.Component) error {
 			// Add IFS and 1 extra recessive bit
 			Buf: codec.NewBitBuffer(frameBits.WithIFS().WithBits(codec.ProtocolRecessiveBit)),
 		})
-		this.Logger().Printf("got a frame from MCU to send: %s items in tx-queue: %d", frame, len(txQueue))
+		logger(this).InfoContext(ctx, "got a frame from MCU to send", "frame", frame, "tx_queue_len", len(txQueue))
 	}
 	return nil
 }
@@ -135,12 +130,11 @@ func runStateMachine(this *component.Component, currentBit codec.Bit) error {
 			// No transitions, exit
 			return nil
 		} else {
-			this.Logger().Print("state transition:", currentState.To(nextState))
+			logger(this).Info("state transition", "transition", currentState.To(nextState))
 		}
 		previousState = currentState
 		currentState = nextState
 		this.State().Set(stateKeyControllerState, currentState)
-		refreshLoggerPrefix(this)
 	}
 }
 
@@ -191,12 +185,12 @@ func handleWaitForBusIdleState(this *component.Component, previousState State, c
 	this.State().Set(stateKeyConsecutiveRecessiveBitsObserved, consecutiveRecessiveBitsObserved)
 
 	if consecutiveRecessiveBitsObserved > codec.ProtocolEOFSize+codec.ProtocolIFSSize {
-		this.Logger().Println("i've seen ", consecutiveRecessiveBitsObserved, " recessives")
+		logger(this).Info("bus looks idle", "consecutive_recessive_bits", consecutiveRecessiveBitsObserved)
 		// The bus looks idle. It's time to start transmitting
 		return StateArbitration, nil
 	}
 	// Continue waiting
-	this.Logger().Println("waiting for more consecutive recessive bits, seen so far:", consecutiveRecessiveBitsObserved)
+	logger(this).Debug("waiting for more consecutive recessive bits", "consecutive_recessive_bits", consecutiveRecessiveBitsObserved)
 	return StateWaitForBusIdle, nil
 }
 
@@ -232,7 +226,7 @@ func handleArbitrationState(this *component.Component, previousState State, curr
 		idTransmitted := txUnstuffed[1 : codec.ProtocolIDSize+1]
 		wonArbitration := idReceived.Equals(idTransmitted)
 		if wonArbitration {
-			this.Logger().Println("won arbitration")
+			logger(this).Info("won arbitration")
 			return StateTransmit, nil
 		}
 	}
@@ -250,7 +244,7 @@ func handleArbitrationState(this *component.Component, previousState State, curr
 
 			// Lost arbitration
 			if currentBit.IsDominant() && txItem.Buf.PreviousBit().IsRecessive() {
-				this.Logger().Println("lost arbitration. backoff")
+				logger(this).Info("lost arbitration, backing off")
 			}
 
 			// Or bus error happened
@@ -290,9 +284,9 @@ func handleReceiveState(this *component.Component, previousState State, currentB
 		this.State().Set(stateKeyBitsExpected, bitsExpected)
 
 		if bitsReceived == 0 {
-			this.Logger().Println("receiving the very first bit, must be SOF: ", currentBit)
+			logger(this).Debug("receiving the very first bit, must be SOF", "bit", currentBit)
 		} else {
-			this.Logger().Println("looks like I've lost the arbitration, so I'm receiving next bit: ", currentBit, " already received:", bitsReceived)
+			logger(this).Debug("lost the arbitration, receiving next bit", "bit", currentBit, "bits_received", bitsReceived)
 		}
 
 	}
@@ -321,13 +315,13 @@ func handleReceiveState(this *component.Component, previousState State, currentB
 			idBits := rxUnstuffed[codec.ProtocolSOFSize : codec.ProtocolSOFSize+codec.ProtocolIDSize]
 			dlcBits := rxUnstuffed[codec.ProtocolSOFSize+codec.ProtocolIDSize:]
 			expectedBytes := dlcBits.ToInt()
-			this.Logger().Println("id: ", idBits, " dlc:", dlcBits, " dlc (bytes):", expectedBytes)
+			logger(this).Info("decoded id and dlc", "id", idBits, "dlc", dlcBits, "dlc_bytes", expectedBytes)
 
 			// We know the DLC, let's expect the all bits
 			this.State().Set(stateKeyBitsExpected, frameFixedPartBits+expectedBytes*8+codec.ProtocolEOFSize)
 		} else {
 			// Decode data
-			this.Logger().Println("received all expected data and EOF")
+			logger(this).Info("received all expected data and EOF")
 			// Check for valid EOF
 			firstEOFBitIndex := rxUnstuffed.Len() - codec.ProtocolEOFSize
 			if !rxUnstuffed[firstEOFBitIndex:].AllBitsAre(codec.ProtocolRecessiveBit) {
@@ -340,7 +334,7 @@ func handleReceiveState(this *component.Component, previousState State, currentB
 				return StateReceive, fmt.Errorf("failed to assemble frame: %w", err)
 			}
 
-			this.Logger().Println("received frame:", rxFrame)
+			logger(this).Info("received frame", "frame", rxFrame)
 
 			if err := this.OutputByName(common.PortCANRx).PutSignals(signal.New(rxFrame)); err != nil {
 				return StateReceive, err
@@ -366,7 +360,7 @@ func handleTransmitState(this *component.Component, previousState State) (State,
 
 	// Check if we finished transmitting the buffer
 	if txItem.Buf.Available() == 0 {
-		this.Logger().Println("a buffer is successfully transmitted, remove it from the queue")
+		logger(this).Info("buffer transmitted, removing it from the queue")
 
 		txQueue = txQueue[1:]
 		return StateIdle, nil
@@ -417,7 +411,7 @@ func handleStateTransition(this *component.Component, previousState, nextState S
 	return nil
 }
 
-func refreshLoggerPrefix(this *component.Component) {
-	ctlState := this.State().Get(stateKeyControllerState).(State)
-	this.Logger().SetPrefix(fmt.Sprintf("%s [%s] : ", this.Name(), ctlState))
+// logger returns the component logger with the current controller state attached
+func logger(this *component.Component) *slog.Logger {
+	return this.Logger().With("state", this.State().Get(stateKeyControllerState).(State))
 }

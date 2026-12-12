@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/hovsep/fmesh"
@@ -75,7 +76,7 @@ func getMesh() (*fmesh.FMesh, error) {
 		component.WithInitialState(func(state component.State) {
 			state.Set("level", 1000)
 		}),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			level := this.State().Get("level").(int)
 			defer func() { this.State().Set("level", level) }()
 
@@ -87,11 +88,11 @@ func getMesh() (*fmesh.FMesh, error) {
 						return err
 					}
 					if suppliedCurrent < demandedCurrent {
-						this.Logger().Println("LOW BATTERY")
+						this.Logger().WarnContext(ctx, "low battery", "level", level, "demanded", demandedCurrent, "supplied", suppliedCurrent)
 					}
 					level = max(0, level-suppliedCurrent)
 				} else {
-					this.Logger().Println("BATTERY DIED")
+					this.Logger().ErrorContext(ctx, "battery died")
 				}
 			}
 			return nil
@@ -108,7 +109,7 @@ func getMesh() (*fmesh.FMesh, error) {
 		component.WithInitialState(func(state component.State) {
 			state.Set("temperature", 26.0)
 		}),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			temperature := this.State().Get("temperature").(float64)
 			defer func() { this.State().Set("temperature", temperature) }()
 
@@ -118,7 +119,7 @@ func getMesh() (*fmesh.FMesh, error) {
 				if inputPower >= lightBulbPowerConsumption {
 					lightEmission := lightBulbLuminousFlux / temperature * 100
 					if temperature >= lightbulbOverheatingThreshold {
-						this.Logger().Println("OVERHEATING. LIGHT EMISSION WILL SIGNIFICANTLY DEGRADE")
+						this.Logger().WarnContext(ctx, "overheating, light emission will significantly degrade")
 						lightEmission *= lightbulbOverheatDegradation
 					}
 					if err := this.OutputByName("light_supply").PutSignals(signal.New(lightEmission)); err != nil {
@@ -126,11 +127,11 @@ func getMesh() (*fmesh.FMesh, error) {
 					}
 					temperature += lightBulbWarmingPerCycle
 					if temperature > lightbulbMaxWorkingTemperature {
-						this.Logger().Println("BURNOUT")
+						this.Logger().ErrorContext(ctx, "burnout")
 						return nil
 					}
 				} else {
-					this.Logger().Println("POWER STARVATION")
+					this.Logger().WarnContext(ctx, "power starvation", "input_power", inputPower)
 				}
 			}
 
@@ -151,6 +152,7 @@ func getMesh() (*fmesh.FMesh, error) {
 	fm, err := fmesh.New("battery_and_lightbulb",
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic),
 		fmesh.WithDescription("simple electric simulation"),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new mesh: %w", err)

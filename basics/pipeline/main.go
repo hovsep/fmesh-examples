@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -203,10 +204,10 @@ func getStdInReader(name, prompt string) (*component.Component, error) {
 func getTokenizer(name, delimiter string) (*component.Component, error) {
 	return component.New(name,
 		component.WithDescription("tokenize text"),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			text := this.InputByName(portIn).Signals().FirstPayloadOrDefault("")
 			if text == "" {
-				this.Logger().Println("got empty text. Aborting activation")
+				this.Logger().WarnContext(ctx, "got empty text, aborting activation")
 				return nil
 			}
 
@@ -279,6 +280,7 @@ func buildPipeline(name string, components ...*component.Component) (*fmesh.FMes
 
 	fm, err := fmesh.New(name,
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new mesh: %w", err)

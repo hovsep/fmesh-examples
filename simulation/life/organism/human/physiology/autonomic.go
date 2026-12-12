@@ -185,7 +185,7 @@ func GetAutonomicCoordination() (*component.Component, error) {
 			"physical_load", "mental_load",
 		),
 		component.WithOutputs("autonomic_tone"),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			if in := this.InputByName("map"); in.HasSignals() {
 				this.State().Set(stateLastMAP, in.Signals().First().Float64OrDefault(da.NormalMAP))
 			}
@@ -222,9 +222,9 @@ func GetAutonomicCoordination() (*component.Component, error) {
 			if was, _ := this.State().Get(stateCollapsed).(bool); collapsed != was {
 				this.State().Set(stateCollapsed, collapsed)
 				if collapsed {
-					this.Logger().Println("neural drive has collapsed; the body is no longer being driven")
+					this.Logger().WarnContext(ctx, "neural drive has collapsed, the body is no longer being driven", "neural_drive", neuralDrive)
 				} else {
-					this.Logger().Println("neural drive has recovered")
+					this.Logger().InfoContext(ctx, "neural drive has recovered", "neural_drive", neuralDrive)
 				}
 			}
 			if collapsed {

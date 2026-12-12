@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 
 	"github.com/hovsep/fmesh-examples/simulation/life/atmosphere"
@@ -163,7 +164,7 @@ func GetAirComponent() (*component.Component, error) {
 }
 
 // The component can receive control signals and change internal state
-func handleControlSignals(_ context.Context, this *component.Component) error {
+func handleControlSignals(ctx context.Context, this *component.Component) error {
 	// Handle commands
 	// An unknown command, mixin or preset is logged and skipped.
 	for ctlSig := range this.InputByName("ctl").
@@ -179,8 +180,8 @@ func handleControlSignals(_ context.Context, this *component.Component) error {
 			metres := ctlSig.Float64OrDefault(0.0)
 			this.State().Set(StateAltitude, metres)
 			this.State().Set(StatePressure, atmosphere.PressureAtAltitude(metres))
-			this.Logger().Printf("moved to %.0f m: barometric pressure %.0f mmHg",
-				metres, atmosphere.PressureAtAltitude(metres))
+			this.Logger().InfoContext(ctx, "altitude changed",
+				"altitude_m", metres, "pressure_mmhg", math.Round(atmosphere.PressureAtAltitude(metres)))
 		case cmdSetPressure:
 			// The floor is not arithmetic tidiness but a safety feature: below
 			// the vapour pressure of water at body temperature the alveolar gas
@@ -188,16 +189,16 @@ func handleControlSignals(_ context.Context, this *component.Component) error {
 			// of oxygen so much as boiling.
 			pressure := max(ctlSig.Float64OrDefault(atmosphere.SeaLevelPressure), 50.0)
 			this.State().Set(StatePressure, pressure)
-			this.Logger().Printf("air at %.0f mmHg (%.2f atmospheres)",
-				pressure, pressure/atmosphere.SeaLevelPressure)
+			this.Logger().InfoContext(ctx, "pressure changed",
+				"pressure_mmhg", pressure, "atmospheres", math.Round(pressure/atmosphere.SeaLevelPressure*100)/100)
 		case cmdSetOxygen:
 			oxygen := min(max(ctlSig.Float64OrDefault(21.0), 1.0), 100.0)
 			this.State().Set(StateOxygenPct, oxygen)
-			this.Logger().Printf("mixture now %.0f%% oxygen", oxygen)
+			this.Logger().InfoContext(ctx, "oxygen changed", "oxygen_pct", oxygen)
 		case cmdAddMixin:
 			name := ctlSig.Meta().ValueOrDefault("mixin", "")
 			if _, ok := mixins[name]; !ok {
-				this.Logger().Printf("unknown mixin %q (have %v)", name, MixinNames())
+				this.Logger().WarnContext(ctx, "unknown mixin", "mixin", name, "known", MixinNames())
 				continue
 			}
 			seconds := max(ctlSig.Float64OrDefault(0), 0)
@@ -208,15 +209,15 @@ func handleControlSignals(_ context.Context, this *component.Component) error {
 				active[name] += seconds
 				return active
 			})
-			this.Logger().Printf("%s in the air for %.0f s", name, seconds)
+			this.Logger().InfoContext(ctx, "mixin added", "mixin", name, "seconds", seconds)
 		case cmdClearMixins:
 			this.State().Set(StateMixins, map[string]float64{})
-			this.Logger().Println("the air is clear again")
+			this.Logger().InfoContext(ctx, "the air is clear again")
 		case cmdSetPreset:
 			name := ctlSig.Meta().ValueOrDefault("preset", "")
 			p, ok := presets[name]
 			if !ok {
-				this.Logger().Printf("unknown preset %q (have %v)", name, PresetNames())
+				this.Logger().WarnContext(ctx, "unknown preset", "preset", name, "known", PresetNames())
 				continue
 			}
 			this.State().Set(StatePressure, p.pressure)
@@ -224,18 +225,18 @@ func handleControlSignals(_ context.Context, this *component.Component) error {
 			this.State().Set(StateSunUVI, 0.0)
 			setShade(this, p.temperature)
 			this.State().Set("humidity", p.humidity)
-			this.Logger().Printf("air is now %q: %.0f mmHg, %.0f%% oxygen, %.0f C",
-				name, p.pressure, p.oxygenPct, p.temperature)
+			this.Logger().InfoContext(ctx, "preset applied",
+				"preset", name, "pressure_mmhg", p.pressure, "oxygen_pct", p.oxygenPct, "temperature_c", p.temperature)
 		case cmdSetCO:
 			ppm := max(ctlSig.Float64OrDefault(0.0), 0)
 			this.State().Set(StateCOppm, ppm)
-			this.Logger().Printf("carbon monoxide in the air: %.0f ppm", ppm)
+			this.Logger().InfoContext(ctx, "carbon monoxide changed", "co_ppm", ppm)
 		case "set_temperature":
 			shade := ctlSig.Float64OrDefault(0.0)
-			this.Logger().Printf("shade temperature now %.1f C; the sun adds to it", shade)
+			this.Logger().InfoContext(ctx, "shade temperature changed, the sun adds to it", "temperature_c", shade)
 			setShade(this, shade)
 		default:
-			this.Logger().Printf("unknown command %q", ctlSig.Meta().ValueOrDefault("cmd", ""))
+			this.Logger().WarnContext(ctx, "unknown command", "cmd", ctlSig.Meta().ValueOrDefault("cmd", ""))
 		}
 	}
 

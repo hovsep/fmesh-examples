@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/hovsep/fmesh"
@@ -124,6 +125,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 	fm, err := fmesh.New("can_bus_sim_v1",
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic), fmesh.WithUnlimitedCycles(),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new mesh: %w", err)

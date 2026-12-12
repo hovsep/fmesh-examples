@@ -35,8 +35,8 @@ func TestCaptureStdout_CatchesPlainPrints(t *testing.T) {
 }
 
 func TestCaptureStdout_CatchesLoggersBoundBeforeCapture(t *testing.T) {
-	// fmesh gives every component a log.New(os.Stdout, ...) when the component is
-	// constructed, which happens long before the console starts. Such a logger
+	// A simulation hands its meshes a logger writing to os.Stdout when the mesh is
+	// built, which happens long before the console starts. Such a logger
 	// holds the original stdout, so swapping the os.Stdout variable would not
 	// redirect it: its output would bypass the console and tear up the frame it
 	// had drawn. This is the case that matters.
