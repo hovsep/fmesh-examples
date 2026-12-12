@@ -35,7 +35,7 @@ func newWatchdog(name string) (*component.Component, error) {
 			state.Set(stateKeyControllerStates, make(controller.StateMap))
 			state.Set(stateKeyObservedIdleCycles, 0)
 		}),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			ctlStates := this.State().Get(stateKeyControllerStates).(controller.StateMap)
 			idleCycleCount := this.State().Get(stateKeyObservedIdleCycles).(int)
 
@@ -68,12 +68,12 @@ func newWatchdog(name string) (*component.Component, error) {
 
 			if !allControllersAreIdle && idleCycleCount >= triggerBusAfterIdleCycles {
 				this.State().Set(stateKeyObservedIdleCycles, 0)
-				this.Logger().Printf("The bus is idle for %d consecutive cycles. I will request 1 recessive bit", idleCycleCount)
+				this.Logger().InfoContext(ctx, "bus is idle, requesting 1 recessive bit", "idle_cycles", idleCycleCount)
 				return this.OutputByName(portRecessiveBitRequest).PutSignals(signal.New(1))
 			}
 
 			if allControllersAreIdle && idleCycleCount >= stopBusAfterIdleCycles {
-				this.Logger().Println("Looks like all controllers are idle. I'm letting the bus to stop naturally")
+				this.Logger().InfoContext(ctx, "all controllers are idle, letting the bus stop naturally")
 				return nil
 			}
 

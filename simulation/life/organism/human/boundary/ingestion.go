@@ -42,7 +42,7 @@ func GetIngestion() (*component.Component, error) {
 	return c, nil
 }
 
-func handleIngestion(_ context.Context, this *component.Component) error {
+func handleIngestion(ctx context.Context, this *component.Component) error {
 	in := this.InputByName("intake_intent")
 	if !in.HasSignals() {
 		return nil
@@ -76,7 +76,7 @@ func handleIngestion(_ context.Context, this *component.Component) error {
 		}
 
 		if water == 0 && food == 0 {
-			this.Logger().Println("ingestion intent carried nothing to swallow")
+			this.Logger().WarnContext(ctx, "ingestion intent carried nothing to swallow")
 		}
 	}
 	return nil

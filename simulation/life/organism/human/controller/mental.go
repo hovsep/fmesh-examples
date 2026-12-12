@@ -71,7 +71,7 @@ func GetMental() (*component.Component, error) {
 func acceptStimulusCommands(_ context.Context, this *component.Component) error {
 	return command.ForEach(this, sim.ControlPort, func(name string, args *meta.Meta) error {
 		if command.Verb(name) != VerbStimulus {
-			this.Logger().Printf("unknown emotion command %q\n", name)
+			this.Logger().Warn("unknown emotion command", "command", name)
 			return nil
 		}
 

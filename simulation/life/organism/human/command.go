@@ -52,7 +52,7 @@ func Command(name string, args map[string]float64) *signal.Signal {
 // It runs before act(), so a command lands on its controller's input in the same
 // mesh run as the tick that carries it, and the controller sees both together.
 func routeCommands(mesh *fmesh.FMesh) component.ActivationFunc {
-	return func(_ context.Context, this *component.Component) error {
+	return func(ctx context.Context, this *component.Component) error {
 		ctl := this.InputByName(ControlPort)
 		if !ctl.HasSignals() {
 			return nil
@@ -64,13 +64,13 @@ func routeCommands(mesh *fmesh.FMesh) component.ActivationFunc {
 				// Not addressed to us. Ignore rather than fail: an activation
 				// error stops the whole mesh run, and a stray signal should
 				// never be able to halt a living body.
-				this.Logger().Println("ignoring non-command signal on ctl port:", err)
+				this.Logger().WarnContext(ctx, "ignoring non-command signal on ctl port", "error", err)
 				continue
 			}
 
 			componentName, ok := commandRoutes[command.Namespace(name)]
 			if !ok {
-				this.Logger().Printf("no controller owns command %q (known namespaces: %v)\n", name, CommandNamespaces())
+				this.Logger().WarnContext(ctx, "no controller owns command", "command", name, "known_namespaces", CommandNamespaces())
 				continue
 			}
 

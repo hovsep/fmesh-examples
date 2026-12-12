@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math/rand"
 	"os"
 
@@ -86,6 +87,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 	fm, err := fmesh.New("demo-load-balancing",
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new mesh: %w", err)
@@ -148,7 +150,7 @@ func getLoadBalancer(name string, workers []*component.Component) (*component.Co
 
 			for sig := range ingressPort.Signals().All() {
 				lastWorkerIndex %= workersNum
-				this.Logger().Printf("Routing %q -> worker-%d (%s)\n", sig.Payload(), lastWorkerIndex, indexedPortName("downstream", lastWorkerIndex))
+				this.Logger().InfoContext(ctx, "routing", "payload", sig.Payload(), "worker", lastWorkerIndex, "port", indexedPortName("downstream", lastWorkerIndex))
 				if err := this.OutputByName(indexedPortName("downstream", lastWorkerIndex)).PutSignals(sig); err != nil {
 					return err
 				}

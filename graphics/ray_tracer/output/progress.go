@@ -14,10 +14,10 @@ func GetProgress() *component.Component {
 	return common.Must(component.New("progress",
 		component.WithDescription("Reports rendering progress"),
 		component.WithInputs(common.PortIn),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
-				this.Logger().Printf("rendered frame %d/%d",
-					common.ScalarInt(sig, common.ScalarFrame)+1, common.TotalFrames)
+				this.Logger().InfoContext(ctx, "rendered frame",
+					"frame", common.ScalarInt(sig, common.ScalarFrame)+1, "total", common.TotalFrames)
 			}
 			return nil
 		}),

@@ -16,9 +16,9 @@ import (
 //
 // The redirection happens at the file-descriptor level rather than by swapping
 // the os.Stdout variable, because swapping the variable only catches writers
-// that look it up at the moment they write. fmesh gives every component a
-// log.New(os.Stdout, ...) when the component is constructed -- long before the
-// UI exists -- so such a logger holds the original file and would bypass a
+// that look it up at the moment they write. A simulation hands its meshes a
+// logger writing to os.Stdout when the mesh is built -- long before the UI
+// exists -- so such a logger holds the original file and would bypass a
 // variable swap entirely. Redirecting the descriptor catches those too, along
 // with anything a dependency decides to print.
 type Capture struct {

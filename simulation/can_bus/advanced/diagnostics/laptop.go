@@ -26,7 +26,7 @@ func NewLaptop(name string) (*Laptop, error) {
 	laptopComponent, err := component.New(name,
 		component.WithInputs(portUSBIn, portProgrammaticIn),
 		component.WithOutputs(portUSBOut),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			for sig := range this.InputByName(portProgrammaticIn).Signals().All() {
 				if !sig.Meta().ValueIs(labelTo, labelUSB) {
 					continue
@@ -37,7 +37,7 @@ func NewLaptop(name string) (*Laptop, error) {
 			}
 
 			for sig := range this.InputByName(portUSBIn).Signals().All() {
-				this.Logger().Printf("Got data on USB port: %v", sig.Payload())
+				this.Logger().InfoContext(ctx, "got data on USB port", "data", sig.Payload())
 			}
 
 			return nil

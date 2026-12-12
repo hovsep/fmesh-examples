@@ -1,10 +1,8 @@
 package common
 
-import (
-	"io"
-	"log"
-)
+import "log/slog"
 
-func NewNoopLogger() *log.Logger {
-	return log.New(io.Discard, "", log.LstdFlags)
+// NewNoopLogger returns a logger that discards every record
+func NewNoopLogger() *slog.Logger {
+	return slog.New(slog.DiscardHandler)
 }

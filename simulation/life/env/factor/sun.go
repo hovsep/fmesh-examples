@@ -74,7 +74,7 @@ func setTimeOfDay(_ context.Context, this *component.Component) error {
 	})
 }
 
-func emitSunlight(_ context.Context, this *component.Component) error {
+func emitSunlight(ctx context.Context, this *component.Component) error {
 	tick := this.InputByName("time").Signals().First()
 	if tick == nil {
 		return nil
@@ -89,7 +89,7 @@ func emitSunlight(_ context.Context, this *component.Component) error {
 	if pending := this.State().Get(StatePendingHour).(float64); !math.IsNaN(pending) {
 		this.State().Set(StateHourOffset, pending-math.Mod(simDuration.Hours(), 24))
 		this.State().Set(StatePendingHour, math.NaN())
-		this.Logger().Printf("the sky is now at %.1f o'clock", pending)
+		this.Logger().InfoContext(ctx, "time of day changed", "hour", pending)
 	}
 
 	offset := this.State().Get(StateHourOffset).(float64)

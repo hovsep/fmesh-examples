@@ -86,7 +86,7 @@ func ForEach(c *component.Component, portName string, fn func(name string, args 
 	for sig := range in.Signals().All() {
 		name, args, err := Unpack(sig)
 		if err != nil {
-			c.Logger().Println("ignoring non-command signal:", err)
+			c.Logger().Warn("ignoring non-command signal", "error", err)
 			continue
 		}
 		if err := fn(name, args); err != nil {

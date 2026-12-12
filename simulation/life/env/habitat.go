@@ -2,6 +2,8 @@ package env
 
 import (
 	"fmt"
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/hovsep/fmesh"
@@ -39,6 +41,7 @@ func NewHabitat(factors *component.Collection) (*Habitat, error) {
 		// until the wall-clock time limit.
 		fmesh.WithCyclesLimit(1000),
 		fmesh.WithTimeLimit(60*time.Second), // One mesh run (or 1 simulation tick) must not exceed this limit
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 		fmesh.WithPlugins(
 			autowire.BroadcastAs("tick", sim.TimePort),
 			autowire.Prefixed("habitat_"),

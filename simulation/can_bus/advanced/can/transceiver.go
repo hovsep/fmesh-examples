@@ -39,11 +39,11 @@ func NewTransceiver(unitName string) (*component.Component, error) {
 }
 
 // Write path: transceiver -> bus
-func handleTxPath(_ context.Context, this *component.Component) error {
+func handleTxPath(ctx context.Context, this *component.Component) error {
 	for sig := range this.InputByName(common.PortCANTx).Signals().All() {
 		bit, ok := sig.Payload().(codec.Bit)
 		if !ok {
-			this.Logger().Println("received corrupted bit")
+			this.Logger().WarnContext(ctx, "received corrupted bit", "payload", sig.Payload())
 		}
 
 		// High impedance by default (recessive bit)
@@ -61,13 +61,13 @@ func handleTxPath(_ context.Context, this *component.Component) error {
 			return err
 		}
 
-		this.Logger().Printf("convert bit: %s to voltages L:%v / H:%v", bit, resultingLVoltage, resultingHVoltage)
+		this.Logger().DebugContext(ctx, "convert bit to voltages", "bit", bit, "low", resultingLVoltage, "high", resultingHVoltage)
 	}
 	return nil
 }
 
 // Read path: transceiver <- bus (exactly one bit)
-func handleRxPath(_ context.Context, this *component.Component) error {
+func handleRxPath(ctx context.Context, this *component.Component) error {
 	if this.InputByName(common.PortCANL).HasSignals() && this.InputByName(common.PortCANH).HasSignals() {
 		vLow, err := this.InputByName(common.PortCANL).Signals().FirstPayload()
 		if err != nil {
@@ -84,7 +84,7 @@ func handleRxPath(_ context.Context, this *component.Component) error {
 		}
 
 		bitRead := physical.VoltageToBit(vLow.(physical.Voltage), vHigh.(physical.Voltage))
-		this.Logger().Printf("convert voltages L:%v / H:%v to bit: %s", vLow, vHigh, bitRead)
+		this.Logger().DebugContext(ctx, "convert voltages to bit", "low", vLow, "high", vHigh, "bit", bitRead)
 		return this.OutputByName(common.PortCANRx).PutSignals(signal.New(bitRead))
 	}
 	return nil

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"slices"
 
@@ -90,9 +91,9 @@ func getMesh() (*fmesh.FMesh, error) {
 	logger, err := component.New("logger",
 		component.WithDescription("Simple logger"),
 		component.WithInputs("in"),
-		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			for sig := range this.InputByName("in").Signals().All() {
-				this.Logger().Println(sig.Payload())
+				this.Logger().InfoContext(ctx, "filtered out", "number", sig.Payload())
 			}
 			return nil
 		}),
@@ -148,6 +149,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 	outerMesh, err := fmesh.New("outer",
 		fmesh.WithErrorHandlingStrategy(fmesh.StopOnFirstErrorOrPanic),
+		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("new outer mesh: %w", err)

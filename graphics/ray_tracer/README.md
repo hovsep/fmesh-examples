@@ -49,7 +49,7 @@ Four parallel chains (one per tile band), each `raygen -> intersector -> shadow-
 
 - **palettizer** — converts RGBA frames to GIF's indexed color space with Floyd–Steinberg dithering. It works pipelined: while it dithers frame N, the chains are already busy with frame N+1.
 - **encoder** — accumulates paletted frames in its state and writes `out.gif` once the last frame arrives.
-- **progress** — sits aside of the main flow and logs `rendered frame N/36` from the signal's metadata alone.
+- **progress** — sits aside of the main flow and logs `rendered frame` with `frame=N total=36` from the signal's metadata alone.
 
 Shared port names, metadata keys and frame parameters live in [`common`](./common).
 

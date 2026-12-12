@@ -8,7 +8,7 @@
 package mathx
 
 import (
-	"log"
+	"log/slog"
 	"math"
 	"math/rand"
 )
@@ -30,10 +30,10 @@ func Clamp(value, minVal, maxVal float64) float64 {
 // A value that needed clamping is usually a bug somewhere upstream rather than a
 // number at the edge of its range, and silently correcting it hides the thing
 // worth knowing.
-func ClampAndLogAnomaly(value, minVal, maxVal float64, logger *log.Logger, key string) float64 {
+func ClampAndLogAnomaly(value, minVal, maxVal float64, logger *slog.Logger, key string) float64 {
 	valueClamped := Clamp(value, minVal, maxVal)
 	if valueClamped != value {
-		logger.Printf("clamped %s from %f to %f\n", key, value, valueClamped)
+		logger.Warn("clamped", "key", key, "from", value, "to", valueClamped)
 	}
 	return valueClamped
 }

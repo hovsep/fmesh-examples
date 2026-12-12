@@ -86,7 +86,7 @@ func acceptIntakeCommands(_ context.Context, this *component.Component) error {
 			processes.Start(&simtime.Process{Kind: KindFoodKcal, Remaining: kcal, RatePerSec: EatRateKcalPerSec})
 			addTotal(this, TotalFoodKcal, kcal)
 		default:
-			this.Logger().Printf("intake category %q is not modelled yet, ignoring\n", command.Verb(name))
+			this.Logger().Warn("intake category is not modelled yet, ignoring", "category", command.Verb(name))
 		}
 		return nil
 	})
@@ -94,7 +94,7 @@ func acceptIntakeCommands(_ context.Context, this *component.Component) error {
 
 func addTotal(this *component.Component, key string, amount float64) {
 	if amount <= 0 {
-		this.Logger().Printf("ignoring non-positive intake amount %v for %s\n", amount, key)
+		this.Logger().Warn("ignoring non-positive intake amount", "amount", amount, "key", key)
 		return
 	}
 	this.State().Update(key, func(v any) any { return v.(float64) + amount })
