@@ -57,11 +57,11 @@ func TestTruthTables(t *testing.T) {
 func TestSynthesisErrors(t *testing.T) {
 	for src, want := range map[string]string{
 		"module m(input a, b, c, d, e, output x); assign x = a & b & c & d & e; endmodule": "split it with an assign",
-		"module m(input a, output x); assign x = a & ghost; endmodule":                       "nothing drives",
-		"module m(input a, output x); assign x = a; assign x = ~a; endmodule":                "driven twice",
-		"module m(input a, output x); assign y = a; endmodule":                               "output x is not driven",
-		"module m(input a, output x); assign x = a + 1; endmodule":                           "unexpected",
-		"module m(input a, output x); assign x = a;":                                         "endmodule",
+		"module m(input a, output x); assign x = a & ghost; endmodule":                     "nothing drives",
+		"module m(input a, output x); assign x = a; assign x = ~a; endmodule":              "driven twice",
+		"module m(input a, output x); assign y = a; endmodule":                             "output x is not driven",
+		"module m(input a, output x); assign x = a + 1; endmodule":                         "unexpected",
+		"module m(input a, output x); assign x = a;":                                       "endmodule",
 	} {
 		_, err := Synthesize(src)
 		assert.ErrorContains(t, err, want, src)
