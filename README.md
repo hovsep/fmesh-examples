@@ -272,7 +272,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 - **[F-Mesh Repository](https://github.com/hovsep/fmesh)** - Main framework
 - **[F-Mesh Wiki](https://github.com/hovsep/fmesh/wiki)** - Complete documentation
-- **[F-Mesh Export](https://github.com/hovsep/fmesh-export)** - Exports meshes to DOT and other formats
+- **[F-Mesh Hub](https://github.com/hovsep/fmesh-hub)** - Extensions: exporters (DOT and other formats) and plugins
 - **[Flow-Based Programming](https://jpaulm.github.io/fbp/)** - Learn about FBP (by J. Paul Morrison)
 
 ---

@@ -25,7 +25,7 @@ Who knows Go?
 - **Answers come up.** Someone with no reports answers at once. A manager waits for every report with `component.RequireInputs`, merges, and sends one `Answer` up. Subtrees of different depth answer in different cycles: the early answers are kept until the last one arrives.
 - **Built once, asked many times.** The same mesh answers "Go" and then "Rust".
 - **Changing the tree means rebuilding the mesh.** Pipes are fixed once a mesh is built, so when Ivy takes on an intern the chart grows a sixth level and `getMesh` simply runs again. The run log then shows the uneven tree: managers on the shallow branches wait for the deep one, and the search takes 11 cycles.
-- **Watch the wave.** `-frames dir/` writes one DOT graph per cycle with fmesh-export's `ExportCycle`, the components active in that cycle highlighted.
+- **Watch the wave.** `-frames dir/` writes one DOT graph per cycle with the hub exporter's `ExportCycle`, the components active in that cycle highlighted.
 
 ![Mesh graph](./org%20chart-graph.svg)
 
