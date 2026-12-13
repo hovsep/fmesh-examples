@@ -36,16 +36,14 @@ func getHumanMesh() (*fmesh.FMesh, error) {
 		return nil, fmt.Errorf("failed to create human mesh: %w", err)
 	}
 
-	components, err := getComponents()
+	parts, err := getComponents()
 	if err != nil {
 		return nil, fmt.Errorf("getComponents: %w", err)
 	}
-	// Add components to the mesh
-	for c := range components.All() {
-		if err := mesh.AddComponents(c); err != nil {
-			return nil, fmt.Errorf("failed to add components to human mesh: %w", err)
-		}
+	if err := mesh.AddComponents(parts...); err != nil {
+		return nil, fmt.Errorf("failed to add components to human mesh: %w", err)
 	}
+	components := mesh.Components()
 
 	// Do the wiring.
 	//
@@ -507,7 +505,7 @@ func wireDamage(components *component.Collection) error {
 }
 
 // getComponents returns the collection of human components (organs, systems, etc.)
-func getComponents() (*component.Collection, error) {
+func getComponents() ([]*component.Component, error) {
 	resp, err := boundary.GetRespiratory()
 	if err != nil {
 		return nil, fmt.Errorf("boundary.GetRespiratory: %w", err)
@@ -618,8 +616,7 @@ func getComponents() (*component.Collection, error) {
 		return nil, fmt.Errorf("physiology.GetPhysiologicalLoad: %w", err)
 	}
 
-	coll := component.NewCollection()
-	if err := coll.Add(
+	return []*component.Component{
 		resp,
 		blood,
 		vasculature,
@@ -646,10 +643,7 @@ func getComponents() (*component.Collection, error) {
 		affect,
 		muscular,
 		load,
-	); err != nil {
-		return nil, fmt.Errorf("failed to build human components: %w", err)
-	}
-	return coll, nil
+	}, nil
 }
 
 func wireBloodSystem(components *component.Collection) error {

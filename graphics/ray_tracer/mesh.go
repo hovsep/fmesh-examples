@@ -40,10 +40,10 @@ func getMesh() (*fmesh.FMesh, error) {
 	common.MustOK(cameraBuilder.OutputByName(common.PortOut).PipeTo(director.InputByName(common.PortIn)))
 
 	for i := range common.NumChains {
-		raygen := raygens.ByName(common.WorkerName("raygen", i))
-		intersector := intersectors.ByName(common.WorkerName("intersector", i))
-		shadowCaster := shadowCasters.ByName(common.WorkerName("shadow-caster", i))
-		shader := shaders.ByName(common.WorkerName("shader", i))
+		raygen := raygens[i]
+		intersector := intersectors[i]
+		shadowCaster := shadowCasters[i]
+		shader := shaders[i]
 
 		common.MustOK(director.OutputByName(common.IndexedPortName(common.PortTileOut, i)).PipeTo(raygen.InputByName(common.PortIn)))
 		common.MustOK(raygen.OutputByName(common.PortOut).PipeTo(intersector.InputByName(common.PortIn)))
@@ -91,11 +91,9 @@ func getMesh() (*fmesh.FMesh, error) {
 		downsampler, gamma, packer, assembler, palettizer, progress, encoder); err != nil {
 		return nil, err
 	}
-	for _, chain := range []*component.Collection{raygens, intersectors, shadowCasters, shaders} {
-		for worker := range chain.All() {
-			if err := fm.AddComponents(worker); err != nil {
-				return nil, err
-			}
+	for _, chain := range [][]*component.Component{raygens, intersectors, shadowCasters, shaders} {
+		if err := fm.AddComponents(chain...); err != nil {
+			return nil, err
 		}
 	}
 	return fm, nil
