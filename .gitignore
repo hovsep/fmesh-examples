@@ -34,6 +34,7 @@
 /simulation/restaurant/tutorial/step3/step3
 /simulation/restaurant/tutorial/step4/step4
 /simulation/restaurant/tutorial/step5/step5
+/web/validation/validation
 
 # Files written by running the examples
 /basics/pipeline/stage-*
@@ -41,3 +42,5 @@
 /graphics/graphviz/cycle-*.dot
 /graphics/graphviz/cycle-*.png
 /patterns/tree_search/frames/
+/web/validation/main.wasm
+/web/validation/wasm_exec.js

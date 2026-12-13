@@ -79,6 +79,12 @@ These share [`simulation/sim`](./simulation/sim) — a small library for buildin
 | [Graphviz](./graphics/graphviz) | Exporting mesh topology to DOT/SVG, with activated components highlighted |
 | [Ray Tracer](./graphics/ray_tracer) | Wavefront 3D ray tracer: parallel tile bands and a reflection cycle |
 
+### `web/` — meshes in the browser
+
+| Example | Description |
+|---------|-------------|
+| [Validation](./web/validation) | Email address validation compiled to WebAssembly: one signal fans out to eight checks and fans in to one verdict, all in the page, served as static files |
+
 ---
 
 ## Testing
@@ -144,6 +150,7 @@ fmesh-examples/
 │   │       └── can/         # reusable CAN components
 │   └── life/
 ├── graphics/                # pixels
+├── web/                     # meshes compiled to WebAssembly, run in the page
 └── internal/                # FMESH_GRAPH helper, shared by every example
 ```
 

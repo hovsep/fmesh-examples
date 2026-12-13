@@ -1,0 +1,19 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fafafa; }
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+.muted { color: #666; }
+form { display: flex; gap: .5rem; }
+input { flex: 1; min-width: 0; font: inherit; padding: .5rem; border: 1px solid #bbb; border-radius: 4px; }
+button { font: inherit; padding: .5rem 1rem; border: 1px solid #333; border-radius: 4px; background: #fff; cursor: pointer; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #ddd; }
+tr.error td:first-child { color: #b00020; font-weight: 600; }
+tr.warning td:first-child { color: #a15c00; font-weight: 600; }
+tr.info td:first-child { color: #0b5cad; }
+tr.ok td:first-child { color: #2e7d32; }
+#status.invalid { color: #b00020; }
+#status.valid-with-warnings { color: #a15c00; }
+#status.valid { color: #2e7d32; }
+#trace { font-family: ui-monospace, monospace; font-size: .9rem; }
+img { max-width: 100%; height: auto; border: 1px solid #ddd; background: #fff; }
