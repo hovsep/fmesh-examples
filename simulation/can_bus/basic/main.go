@@ -164,9 +164,9 @@ func getNode(name string, id int) (*component.Component, error) {
 			validFrames := make([]CanFrame, 0)
 
 			for sig := range this.InputByName(portIn).Signals().All() {
-				canFrame, ok := sig.Payload().(CanFrame)
-				if !ok {
-					this.Logger().WarnContext(ctx, "invalid frame received, skipping", "payload", sig.Payload())
+				canFrame, err := sig.As[CanFrame]()
+				if err != nil {
+					this.Logger().WarnContext(ctx, "invalid frame received, skipping", "payload", sig.Payload(), "error", err)
 					if err := this.OutputByName(portOut).PutSignals(
 						signal.New(
 							CanFrame{

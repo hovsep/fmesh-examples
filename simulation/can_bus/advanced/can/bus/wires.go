@@ -88,9 +88,9 @@ func processRecessiveBitRequest(this *component.Component) ([]physical.Voltage, 
 // Collect CAN_L voltages
 func collectLow(this *component.Component, allLow []physical.Voltage) ([]physical.Voltage, error) {
 	for sig := range this.InputByName(common.PortCANL).Signals().All() {
-		v, ok := sig.Payload().(physical.Voltage)
-		if !ok {
-			this.Logger().Warn("received corrupted voltage", "wire", "CAN_L", "payload", sig.Payload())
+		v, err := sig.As[physical.Voltage]()
+		if err != nil {
+			this.Logger().Warn("received corrupted voltage", "wire", "CAN_L", "payload", sig.Payload(), "error", err)
 		}
 
 		allLow = append(allLow, v)
@@ -102,9 +102,9 @@ func collectLow(this *component.Component, allLow []physical.Voltage) ([]physica
 // Collect CAN_H voltages
 func collectHigh(this *component.Component, allHigh []physical.Voltage) ([]physical.Voltage, error) {
 	for sig := range this.InputByName(common.PortCANH).Signals().All() {
-		v, ok := sig.Payload().(physical.Voltage)
-		if !ok {
-			this.Logger().Warn("received corrupted voltage", "wire", "CAN_H", "payload", sig.Payload())
+		v, err := sig.As[physical.Voltage]()
+		if err != nil {
+			this.Logger().Warn("received corrupted voltage", "wire", "CAN_H", "payload", sig.Payload(), "error", err)
 		}
 
 		allHigh = append(allHigh, v)

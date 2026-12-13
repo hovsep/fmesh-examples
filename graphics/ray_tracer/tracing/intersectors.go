@@ -19,7 +19,9 @@ func GetIntersectors() []*component.Component {
 			component.WithInputs(common.PortIn, common.PortGeometryIn),
 			component.WithOutputs(common.PortOut),
 			component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-				adoptGeometry(this)
+				if err := adoptGeometry(this); err != nil {
+					return err
+				}
 				geometry := geometryFromState(this)
 
 				return this.OutputByName(common.PortOut).PutSignalGroups(

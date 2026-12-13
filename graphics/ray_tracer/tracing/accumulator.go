@@ -26,7 +26,11 @@ func GetAccumulator() *component.Component {
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
 				key := fmt.Sprintf("%d/%d",
 					common.ScalarInt(sig, common.ScalarFrame), common.ScalarInt(sig, common.ScalarYFrom))
-				buffers[key] = render.Accumulate(buffers[key], sig.Payload().([]render.Contribution))
+				contribs, err := sig.As[[]render.Contribution]()
+				if err != nil {
+					return err
+				}
+				buffers[key] = render.Accumulate(buffers[key], contribs)
 
 				if common.ScalarInt(sig, common.ScalarBounce) < render.MaxBounces {
 					continue
@@ -35,7 +39,7 @@ func GetAccumulator() *component.Component {
 				// Last wave of the tile: release the finished samples
 				samples := buffers[key]
 				delete(buffers, key)
-				err := this.OutputByName(common.PortOut).PutSignals(
+				err = this.OutputByName(common.PortOut).PutSignals(
 					sig.MapPayload(func(any) any { return samples }).WithoutMeta(common.ScalarBounce))
 				if err != nil {
 					return err

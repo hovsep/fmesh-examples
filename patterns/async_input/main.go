@@ -109,10 +109,11 @@ func getMesh() (*fmesh.FMesh, error) {
 		component.WithInputs("url"),
 		component.WithOutputs("errors", "headers"),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
-			allUrls := this.InputByName("url").Signals().Payloads()
-
-			for urlVal := range allUrls {
-				url := urlVal.(string)
+			for sig := range this.InputByName("url").Signals().All() {
+				url, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
 				request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 				if err != nil {
 					if putErr := this.OutputByName("errors").PutSignals(signal.New(fmt.Errorf("got error: %w from url: %s", err, url))); putErr != nil {
@@ -157,13 +158,12 @@ func getMesh() (*fmesh.FMesh, error) {
 		component.WithDescription("logs http errors"),
 		component.WithInputs("error"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			allErrors := this.InputByName("error").Signals().Payloads()
-
-			for errVal := range allErrors {
-				e := errVal.(error)
-				if e != nil {
-					fmt.Println("Error logger says:", e)
+			for sig := range this.InputByName("error").Signals().All() {
+				e, err := sig.As[error]()
+				if err != nil {
+					return err
 				}
+				fmt.Println("Error logger says:", e)
 			}
 
 			return nil

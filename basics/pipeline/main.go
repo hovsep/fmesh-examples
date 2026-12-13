@@ -167,8 +167,11 @@ func getFileWriter(name string) (*component.Component, error) {
 			defer file.Close()
 
 			for s := range this.InputByName(portIn).Signals().All() {
-				_, err = file.WriteString(s.Payload().(string) + "\n")
+				line, err := s.As[string]()
 				if err != nil {
+					return err
+				}
+				if _, err := file.WriteString(line + "\n"); err != nil {
 					return err
 				}
 			}
@@ -237,7 +240,10 @@ func getFilter(name string, blockList map[string]bool) (*component.Component, er
 
 			filtered := signal.NewGroup()
 			for sig := range allSignals.All() {
-				word := sig.Payload().(string)
+				word, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
 				if !blockList[word] {
 					filtered = filtered.With(sig)
 				}
@@ -253,7 +259,11 @@ func getTokenCounter(name string) (*component.Component, error) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			counters := make(map[string]int)
 			for sig := range this.InputByName(portIn).Signals().All() {
-				counters[sig.Payload().(string)]++
+				token, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
+				counters[token]++
 			}
 			for t, count := range counters {
 				if err := this.OutputByName(portOut).PutSignals(signal.New(fmt.Sprintf("%s:%d", t, count))); err != nil {

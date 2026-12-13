@@ -22,10 +22,17 @@ const (
 // adoptGeometry stores a private deep copy of the one-off geometry config
 // signal (if one arrived this cycle) in the component's state — after
 // adoption the component owns its geometry outright, nothing is shared
-func adoptGeometry(this *component.Component) {
-	if sig := this.InputByName(common.PortGeometryIn).Signals().First(); sig != nil {
-		this.State().Set(stateGeometry, sig.Payload().(render.Geometry).Clone())
+func adoptGeometry(this *component.Component) error {
+	sig := this.InputByName(common.PortGeometryIn).Signals().First()
+	if sig == nil {
+		return nil
 	}
+	geometry, err := sig.As[render.Geometry]()
+	if err != nil {
+		return err
+	}
+	this.State().Set(stateGeometry, geometry.Clone())
+	return nil
 }
 
 // geometryFromState returns the geometry previously adopted by the component
