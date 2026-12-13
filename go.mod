@@ -7,7 +7,7 @@ require (
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/guptarohit/asciigraph v0.8.1
-	github.com/hovsep/fmesh v1.18.1-0.20261213131430-c60fdeea207f
+	github.com/hovsep/fmesh v1.18.1-0.20261213133040-e5d911b478b8
 	github.com/hovsep/fmesh-hub/export v0.0.0-20261213120608-0310e0d7bfbe
 	github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261213120608-0310e0d7bfbe
 	github.com/stretchr/testify v1.12.1
