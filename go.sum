@@ -28,8 +28,12 @@ github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f h1:Y/CXytFA4m6
 github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f/go.mod h1:vw97MGsxSvLiUE2X8qFplwetxpGLQrlU1Q9AUEIzCaM=
 github.com/guptarohit/asciigraph v0.8.1 h1:JBeHTGj2ntBODnZxLQhp+GQZdlZ/48S/m7J1i1+KqFw=
 github.com/guptarohit/asciigraph v0.8.1/go.mod h1:dYl5wwK4gNsnFf9Zp+l06rFiDZ5YtXM6x7SRWZ3KGag=
-github.com/hovsep/fmesh v1.18.0 h1:W3mz8qnzKTav5/ZGMI85skxj0EN8SkW/yTCab1wuuhA=
-github.com/hovsep/fmesh v1.18.0/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh v1.18.1-0.20261213121730-b04e05e381c3 h1:723WDk307XH1LtF79pSCJ9Ul+2QA6M8hnoihJuGV07s=
+github.com/hovsep/fmesh v1.18.1-0.20261213121730-b04e05e381c3/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh-hub/export v0.0.0-20261213120608-0310e0d7bfbe h1:uH69Blx1piZAByIH1OLWCMxy6O2JWvVJ7Khca5vuezk=
+github.com/hovsep/fmesh-hub/export v0.0.0-20261213120608-0310e0d7bfbe/go.mod h1:hkAvjMvDVjumMAtvQMxNimy8URGBKa+mZiYs2iVs+Tk=
+github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261213120608-0310e0d7bfbe h1:hvusPUkNTJu2G5Lc8v2j6c9mxxJlEbRluVnM40dnlB0=
+github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261213120608-0310e0d7bfbe/go.mod h1:fLlspDRY/wAFiJhJsDKbxNt1UFpNU7CP+TuibHXJD74=
 github.com/lucasb-eyer/go-colorful v1.3.0 h1:2/yBRLdWBZKrf7gB40FoiKfAWYQ0lqNcbuQwVHXptag=
 github.com/lucasb-eyer/go-colorful v1.3.0/go.mod h1:R4dSotOR9KMtayYi1e77YzuveK+i7ruzyGqttikkLy0=
 github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=
