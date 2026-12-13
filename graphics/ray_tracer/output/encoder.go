@@ -22,7 +22,10 @@ func GetEncoder() *component.Component {
 			state.Set("animation", &gif.GIF{})
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			anim := this.State().Get("animation").(*gif.GIF)
+			anim, err := this.State().GetTyped[*gif.GIF]("animation")
+			if err != nil {
+				return err
+			}
 
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
 				frame, err := sig.As[*image.Paletted]()

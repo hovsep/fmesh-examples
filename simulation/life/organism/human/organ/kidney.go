@@ -111,7 +111,10 @@ func produceUrine(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("kidney tick: %w", err)
 	}
 
-	hydration := this.State().Get(StateHydrationPct).(float64)
+	hydration, err := this.State().GetTyped[float64](StateHydrationPct)
+	if err != nil {
+		return err
+	}
 	rate := BaseUrineMlPerSec * diuresisFactor(hydration)
 	produced := rate * dt
 
@@ -124,8 +127,12 @@ func produceUrine(_ context.Context, this *component.Component) error {
 	if err := this.OutputByName("urine_rate").PutPayloads(rate); err != nil {
 		return err
 	}
+	bladderMl, err := this.State().GetTyped[float64](StateBladderMl)
+	if err != nil {
+		return err
+	}
 	if err := this.OutputByName("bladder_fill").PutPayloads(
-		this.State().Get(StateBladderMl).(float64) / BladderCapacityMl * 100,
+		bladderMl / BladderCapacityMl * 100,
 	); err != nil {
 		return err
 	}

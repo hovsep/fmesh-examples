@@ -21,7 +21,10 @@ func GetAccumulator() *component.Component {
 			state.Set("buffers", map[string][]render.Vec3{})
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			buffers := this.State().Get("buffers").(map[string][]render.Vec3)
+			buffers, err := this.State().GetTyped[map[string][]render.Vec3]("buffers")
+			if err != nil {
+				return err
+			}
 
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
 				key := fmt.Sprintf("%d/%d",

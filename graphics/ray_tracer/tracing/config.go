@@ -37,7 +37,7 @@ func adoptGeometry(this *component.Component) error {
 
 // geometryFromState returns the geometry previously adopted by the component
 func geometryFromState(this *component.Component) render.Geometry {
-	geometry, _ := this.State().Get(stateGeometry).(render.Geometry)
+	geometry, _ := this.State().GetTyped[render.Geometry](stateGeometry)
 	return geometry
 }
 
@@ -51,6 +51,6 @@ func adoptLight(this *component.Component) {
 
 // lightFromState returns the light previously adopted by the component
 func lightFromState(this *component.Component) render.Vec3 {
-	light, _ := this.State().Get(stateLight).(render.Vec3)
+	light, _ := this.State().GetTyped[render.Vec3](stateLight)
 	return light
 }

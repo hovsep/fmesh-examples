@@ -74,7 +74,11 @@ func GetObservableState() (*component.Component, error) {
 // body has been alive, a whole tick of silence means the brain has failed and the
 // body is dead.
 func handleBrainSignals(ctx context.Context, this *component.Component) error {
-	if this.State().Get(stateDead).(bool) {
+	dead, err := this.State().GetTyped[bool](stateDead)
+	if err != nil {
+		return err
+	}
+	if dead {
 		return this.OutputByName("is_alive").PutPayloads(0.0)
 	}
 
@@ -95,7 +99,10 @@ func handleBrainSignals(ctx context.Context, this *component.Component) error {
 	if err != nil {
 		return err
 	}
-	lastSmoothedBrainActivity := this.State().Get(LastBrainActivity).(float64)
+	lastSmoothedBrainActivity, err := this.State().GetTyped[float64](LastBrainActivity)
+	if err != nil {
+		return err
+	}
 
 	// Exponential Moving Average helps to determine trend without storing historical data
 	ema := body.NewEMA(defaultBrainActivitySmoothingFactor, lastSmoothedBrainActivity, defaultBrainActivityThreshold)
@@ -121,8 +128,14 @@ func checkDeath(_ context.Context, this *component.Component) error {
 		return nil // not a tick cycle, nothing to decide
 	}
 
-	everAlive := this.State().Get(stateEverAlive).(bool)
-	sawBrain := this.State().Get(stateSawBrain).(bool)
+	everAlive, err := this.State().GetTyped[bool](stateEverAlive)
+	if err != nil {
+		return err
+	}
+	sawBrain, err := this.State().GetTyped[bool](stateSawBrain)
+	if err != nil {
+		return err
+	}
 	// Reset for the coming tick; brain activity, if any, will set it again.
 	this.State().Set(stateSawBrain, false)
 

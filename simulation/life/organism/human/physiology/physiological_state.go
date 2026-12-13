@@ -143,9 +143,15 @@ func updatePhysiologicalState(ctx context.Context, this *component.Component) er
 	// is absorbed as it lands rather than waiting for all of them together.
 	applyAbsorption(this)
 	applyLosses(this)
-	applyExertion(this)
-	applyHepaticGlucose(this)
-	applyThermal(this)
+	if err := applyExertion(this); err != nil {
+		return err
+	}
+	if err := applyHepaticGlucose(this); err != nil {
+		return err
+	}
+	if err := applyThermal(this); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -158,16 +164,19 @@ func updatePhysiologicalState(ctx context.Context, this *component.Component) er
 // blood, fuel is conserved across the transfer whichever way it is going -- and
 // a liver storing sugar after a meal is simply this running with the sign
 // reversed.
-func applyHepaticGlucose(this *component.Component) {
+func applyHepaticGlucose(this *component.Component) error {
 	in := this.InputByName("hepatic_glucose")
 	if !in.HasSignals() {
-		return
+		return nil
 	}
 
-	dt := this.State().Get(StateDt).(float64)
+	dt, err := this.State().GetTyped[float64](StateDt)
+	if err != nil {
+		return err
+	}
 	delta := in.Signals().First().Float64OrDefault(0) * dt
 	if delta == 0 {
-		return
+		return nil
 	}
 
 	// A liver cannot release fuel the body does not have. Without this the
@@ -176,9 +185,13 @@ func applyHepaticGlucose(this *component.Component) {
 	// Capped, starvation ends the way it really does: the glycogen runs out
 	// first, and the hypoglycaemia follows.
 	if delta > 0 {
-		available := max(this.State().Get(StateEnergyKcal).(float64), 0) * GlucosePerKcal
+		energyKcal, err := this.State().GetTyped[float64](StateEnergyKcal)
+		if err != nil {
+			return err
+		}
+		available := max(energyKcal, 0) * GlucosePerKcal
 		if delta = min(delta, available); delta <= 0 {
-			return
+			return nil
 		}
 	}
 
@@ -188,29 +201,47 @@ func applyHepaticGlucose(this *component.Component) {
 	this.State().Update(StateEnergyKcal, func(v any) any {
 		return mathx.Clamp(v.(float64)-delta/GlucosePerKcal, 0, MaxEnergyKcal)
 	})
+	return nil
 }
 
 // applyThermal folds the skin's environmental heating/cooling rate into the core
 // temperature. It is the disturbance the homeostatic pull in applyExertion works
 // against, so mild weather barely moves the core while extremes overwhelm it.
-func applyThermal(this *component.Component) {
+func applyThermal(this *component.Component) error {
 	in := this.InputByName("thermal")
 	if !in.HasSignals() {
-		return
+		return nil
 	}
 
 	rate := in.Signals().First().Float64OrDefault(0)
-	dt := this.State().Get(StateDt).(float64)
+	dt, err := this.State().GetTyped[float64](StateDt)
+	if err != nil {
+		return err
+	}
 	this.State().Update(StateCoreTemperature, func(v any) any {
 		return mathx.Clamp(v.(float64)+rate*dt, MinCoreTemperature, MaxCoreTemperature)
 	})
+	return nil
 }
 
 func publishBodyState(_ context.Context, this *component.Component) error {
-	hydrationPct := mathx.Clamp(this.State().Get(StateHydrationMl).(float64)/TotalBodyWaterMl*100, 0, 100)
-	glycemia := this.State().Get(StateGlycemia).(float64)
-	energy := this.State().Get(StateEnergyKcal).(float64)
-	temperature := this.State().Get(StateCoreTemperature).(float64)
+	hydrationMl, err := this.State().GetTyped[float64](StateHydrationMl)
+	if err != nil {
+		return err
+	}
+	hydrationPct := mathx.Clamp(hydrationMl/TotalBodyWaterMl*100, 0, 100)
+	glycemia, err := this.State().GetTyped[float64](StateGlycemia)
+	if err != nil {
+		return err
+	}
+	energy, err := this.State().GetTyped[float64](StateEnergyKcal)
+	if err != nil {
+		return err
+	}
+	temperature, err := this.State().GetTyped[float64](StateCoreTemperature)
+	if err != nil {
+		return err
+	}
 
 	if err := this.OutputByName("body_state").PutSignals(
 		signal.New("body_state").
@@ -280,14 +311,17 @@ func applyLosses(this *component.Component) {
 // taken out of the blood as sugar, which the liver must then replace, and it is
 // only that second route that anything regulates. Blood sugar is a small tank in
 // the middle of a large flow, which is why it is defended so hard.
-func applyExertion(this *component.Component) {
+func applyExertion(this *component.Component) error {
 	in := this.InputByName("physical_load")
 	if !in.HasSignals() {
-		return
+		return nil
 	}
 
 	intensity := in.Signals().First().Float64OrDefault(1.0)
-	dt := this.State().Get(StateDt).(float64)
+	dt, err := this.State().GetTyped[float64](StateDt)
+	if err != nil {
+		return err
+	}
 	burnt := RestingBurnKcalPerSec * intensity * dt
 
 	// What the tissues take out of the blood. At rest it is the whole burn; the
@@ -315,6 +349,7 @@ func applyExertion(this *component.Component) {
 			mathx.DecayToward(heated, NormalCoreTemperature, dt, temperatureHalfLifeSec),
 			MinCoreTemperature, MaxCoreTemperature)
 	})
+	return nil
 }
 
 func addHydration(this *component.Component, deltaMl float64) {

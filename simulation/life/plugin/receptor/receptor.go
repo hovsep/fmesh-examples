@@ -108,7 +108,8 @@ func Listens(c *component.Component) bool {
 	if c == nil {
 		return false
 	}
-	listening, ok := c.State().Get(stateListens).(bool)
+	listening, err := c.State().GetTyped[bool](stateListens)
+	ok := err == nil
 	return ok && listening
 }
 
@@ -118,6 +119,6 @@ func Level(c *component.Component, hormone string) float64 {
 	if c == nil {
 		return 0
 	}
-	level, _ := c.State().Get(stateKey(hormone)).(float64)
+	level, _ := c.State().GetTyped[float64](stateKey(hormone))
 	return level
 }

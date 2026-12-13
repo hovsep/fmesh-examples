@@ -141,7 +141,11 @@ func newClock() (*component.Component, error) {
 		component.WithOutputs(portTick, portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("tick", 0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			tick := this.State().Get("tick").(int) + 1
+			tick, err := this.State().GetTyped[int]("tick")
+			if err != nil {
+				return err
+			}
+			tick = tick + 1
 			this.State().Set("tick", tick)
 			if err := this.OutputByName(portTick).PutSignals(signal.New(tick)); err != nil {
 				return err
@@ -164,7 +168,11 @@ func newPanel() (*component.Component, error) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			// A fresh map every time: a payload that left the component is
 			// someone else's to read.
-			frame := maps.Clone(this.State().Get("frame").(Frame))
+			frame, err := this.State().GetTyped[Frame]("frame")
+			if err != nil {
+				return err
+			}
+			frame = maps.Clone(frame)
 			for sig := range this.InputByName(portTelemetry).Signals().All() {
 				r, err := sig.As[Report]()
 				if err != nil {

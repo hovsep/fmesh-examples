@@ -55,8 +55,14 @@ func newDispatcher() (*component.Component, error) {
 			s.Set("pending", map[HallCall]string{})
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			known := this.State().Get("cabs").(map[string]CabStatus)
-			pending := this.State().Get("pending").(map[HallCall]string)
+			known, err := this.State().GetTyped[map[string]CabStatus]("cabs")
+			if err != nil {
+				return err
+			}
+			pending, err := this.State().GetTyped[map[HallCall]string]("pending")
+			if err != nil {
+				return err
+			}
 
 			for sig := range this.InputByName(portStatus).Signals().All() {
 				st, err := sig.As[CabStatus]()

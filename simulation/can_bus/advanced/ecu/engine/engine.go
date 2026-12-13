@@ -89,7 +89,10 @@ func NewNode() (*can.Node, error) {
 }
 
 func getSpeedParam(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	paramsState := mcu.State().Get(stateKeyParams).(microcontroller.ParamsState)
+	paramsState, err := mcu.State().GetTyped[microcontroller.ParamsState](stateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	currentSpeed := paramsState[ecmPIDVehicleSpeed].(byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseShowCurrentData,
@@ -99,7 +102,10 @@ func getSpeedParam(mode microcontroller.AddressingMode, request *microcontroller
 }
 
 func getRPMParam(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	paramsState := mcu.State().Get(stateKeyParams).(microcontroller.ParamsState)
+	paramsState, err := mcu.State().GetTyped[microcontroller.ParamsState](stateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	currentRPM := paramsState[ecmPIDRPM].(int)
 	rpmHi, rpmLow := encodeRPM(currentRPM)
 	return &microcontroller.ISOTPMessage{
@@ -117,7 +123,10 @@ func encodeRPM(rpm int) (byte, byte) {
 }
 
 func getCoolantTempParam(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	paramsState := mcu.State().Get(stateKeyParams).(microcontroller.ParamsState)
+	paramsState, err := mcu.State().GetTyped[microcontroller.ParamsState](stateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	currentCoolantTemp := paramsState[ecmPIDCoolantTemperature].(byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseShowCurrentData,
@@ -127,7 +136,10 @@ func getCoolantTempParam(mode microcontroller.AddressingMode, request *microcont
 }
 
 func getStoredDTCs(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	dtcs := mcu.State().Get(stateKeyDTCs).([]microcontroller.DTC)
+	dtcs, err := mcu.State().GetTyped[[]microcontroller.DTC](stateKeyDTCs)
+	if err != nil {
+		return nil, err
+	}
 
 	var dtcData []byte
 	for _, dtc := range dtcs {
@@ -141,7 +153,10 @@ func getStoredDTCs(mode microcontroller.AddressingMode, request *microcontroller
 }
 
 func getVIN(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	paramsState := mcu.State().Get(stateKeyParams).(microcontroller.ParamsState)
+	paramsState, err := mcu.State().GetTyped[microcontroller.ParamsState](stateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	vin := paramsState[ecmPIDVIN].([]byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseVehicleInformation,
@@ -151,7 +166,10 @@ func getVIN(mode microcontroller.AddressingMode, request *microcontroller.ISOTPM
 }
 
 func getCalibrationID(mode microcontroller.AddressingMode, request *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	paramsState := mcu.State().Get(stateKeyParams).(microcontroller.ParamsState)
+	paramsState, err := mcu.State().GetTyped[microcontroller.ParamsState](stateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	id := paramsState[ecmPIDCalibrationID].([]byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseVehicleInformation,

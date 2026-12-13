@@ -133,7 +133,7 @@ func in[T any](this *component.Component, port string) T {
 
 // get reads a value from the component's state.
 func get[T any](this *component.Component, key string, def T) T {
-	if v, ok := this.State().GetOrDefault(key, def).(T); ok {
+	if v, err := this.State().GetTyped[T](key); err == nil {
 		return v
 	}
 	return def

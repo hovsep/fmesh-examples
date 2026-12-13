@@ -37,7 +37,8 @@ const MuscleO2PerMinute = 50.0
 // is the multiplier -- a body running at intensity 8 asks its muscles for eight
 // times their resting share.
 func exertionDemand(c *component.Component) float64 {
-	intensity, ok := c.State().Get(stateIntensity).(float64)
+	intensity, err := c.State().GetTyped[float64](stateIntensity)
+	ok := err == nil
 	if !ok {
 		return 1
 	}
@@ -101,7 +102,10 @@ func integrateFatigue(_ context.Context, this *component.Component) error {
 
 	// Rest intensity is 1; anything above it tires the muscles, anything at or
 	// below lets them recover.
-	intensity := this.State().Get(stateIntensity).(float64)
+	intensity, err := this.State().GetTyped[float64](stateIntensity)
+	if err != nil {
+		return err
+	}
 
 	this.State().Update(StateFatigue, func(v any) any {
 		fatigue := v.(float64)
@@ -113,5 +117,9 @@ func integrateFatigue(_ context.Context, this *component.Component) error {
 		return mathx.Clamp(fatigue, 0, maxFatigue)
 	})
 
-	return this.OutputByName("fatigue").PutPayloads(this.State().Get(StateFatigue).(float64))
+	fatigue, err := this.State().GetTyped[float64](StateFatigue)
+	if err != nil {
+		return err
+	}
+	return this.OutputByName("fatigue").PutPayloads(fatigue)
 }

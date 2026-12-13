@@ -53,8 +53,16 @@ func main() {
 		return
 	}
 
-	batteryFinalLevel := fm.ComponentByName("battery").State().Get("level").(int)
-	bulbTemperature := fm.ComponentByName("lightbulb").State().Get("temperature").(float64)
+	batteryFinalLevel, err := fm.ComponentByName("battery").State().GetTyped[int]("level")
+	if err != nil {
+		fmt.Println("No battery level:", err)
+		return
+	}
+	bulbTemperature, err := fm.ComponentByName("lightbulb").State().GetTyped[float64]("temperature")
+	if err != nil {
+		fmt.Println("No bulb temperature:", err)
+		return
+	}
 	fmt.Println()
 	fmt.Printf("Simulation finished after %d cycles\n", runResult.Cycles.Len())
 	fmt.Printf("Final battery level: %d, bulb temperature: %.1f°C\n", batteryFinalLevel, bulbTemperature)
@@ -77,7 +85,10 @@ func getMesh() (*fmesh.FMesh, error) {
 			state.Set("level", 1000)
 		}),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
-			level := this.State().Get("level").(int)
+			level, err := this.State().GetTyped[int]("level")
+			if err != nil {
+				return err
+			}
 			defer func() { this.State().Set("level", level) }()
 
 			if this.InputByName("power_demand").HasSignals() {
@@ -110,7 +121,10 @@ func getMesh() (*fmesh.FMesh, error) {
 			state.Set("temperature", 26.0)
 		}),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
-			temperature := this.State().Get("temperature").(float64)
+			temperature, err := this.State().GetTyped[float64]("temperature")
+			if err != nil {
+				return err
+			}
 			defer func() { this.State().Set("temperature", temperature) }()
 
 			if !this.InputByName("start_power_demand").HasSignals() {

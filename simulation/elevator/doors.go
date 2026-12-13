@@ -50,7 +50,10 @@ func newDoorOperator(c string) (*component.Component, error) {
 		component.WithOutputs(portDoor, portContact, portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("opening", 0.0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			opening := this.State().Get("opening").(float64)
+			opening, err := this.State().GetTyped[float64]("opening")
+			if err != nil {
+				return err
+			}
 			switch latest(this.InputByName(portDoorCmd), doorStop) {
 			case doorOpen:
 				opening = min(1, opening+dt/doorOpenTime)
@@ -84,7 +87,10 @@ func newLightCurtain(c string) (*component.Component, error) {
 		component.WithOutputs(portBeam, portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("left", 0.0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			left := this.State().Get("left").(float64)
+			left, err := this.State().GetTyped[float64]("left")
+			if err != nil {
+				return err
+			}
 			if this.InputByName(portBlock).HasSignals() {
 				left = blockTime
 			} else if this.InputByName(portTick).HasSignals() {
@@ -115,7 +121,11 @@ func newLandingDoor(c string, f int) (*component.Component, error) {
 		component.WithOutputs(portPanel, portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("pos", 0.0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			pos := latest(this.InputByName(portPosition), Motion{Pos: this.State().Get("pos").(float64)}).Pos
+			pos, err := this.State().GetTyped[float64]("pos")
+			if err != nil {
+				return err
+			}
+			pos = latest(this.InputByName(portPosition), Motion{Pos: pos}).Pos
 			this.State().Set("pos", pos)
 			if !this.InputByName(portDoor).HasSignals() {
 				return nil

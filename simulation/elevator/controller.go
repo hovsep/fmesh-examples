@@ -99,7 +99,10 @@ func newController(c string, start int) (*component.Component, error) {
 			})
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			k := this.State().Get("cab").(*cabControl)
+			k, err := this.State().GetTyped[*cabControl]("cab")
+			if err != nil {
+				return err
+			}
 			if err := k.listen(this); err != nil {
 				return err
 			}

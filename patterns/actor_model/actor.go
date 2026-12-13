@@ -73,7 +73,10 @@ func newActor(name, initial string, behaviours map[string]map[string]handler, in
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			a := &actor{this: this}
 			for msg := range this.InputByName(portMailbox).Signals().All() {
-				behaviour := a.state().Get(stateBehaviour).(string)
+				behaviour, err := a.state().GetTyped[string](stateBehaviour)
+				if err != nil {
+					return err
+				}
 				typ := msg.Meta().ValueOrDefault(metaType, "")
 				h, ok := behaviours[behaviour][typ]
 				if !ok {

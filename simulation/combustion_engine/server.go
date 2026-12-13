@@ -171,7 +171,7 @@ func stopReason(fm *fmesh.FMesh) string {
 }
 
 func state[T any](fm *fmesh.FMesh, componentName, key string) T {
-	v, _ := fm.ComponentByName(componentName).State().Get(key).(T)
+	v, _ := fm.ComponentByName(componentName).State().GetTyped[T](key)
 	return v
 }
 

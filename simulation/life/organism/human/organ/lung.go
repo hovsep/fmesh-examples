@@ -107,11 +107,24 @@ func handleMechanics(_ context.Context, this *component.Component) error {
 	if err != nil {
 		return err
 	}
-	pleuralPressure := pp + this.State().Get(statePleuralAsymmetry).(float64)
+	asymmetry, err := this.State().GetTyped[float64](statePleuralAsymmetry)
+	if err != nil {
+		return err
+	}
+	pleuralPressure := pp + asymmetry
 
-	V := this.State().Get(stateVolume).(float64)
-	C := this.State().Get(stateCompliance).(float64)
-	R := this.State().Get(stateResistance).(float64)
+	V, err := this.State().GetTyped[float64](stateVolume)
+	if err != nil {
+		return err
+	}
+	C, err := this.State().GetTyped[float64](stateCompliance)
+	if err != nil {
+		return err
+	}
+	R, err := this.State().GetTyped[float64](stateResistance)
+	if err != nil {
+		return err
+	}
 
 	alveolarPressure := pleuralPressure + (V-restingLungVolume)/C
 	flow := -alveolarPressure / R

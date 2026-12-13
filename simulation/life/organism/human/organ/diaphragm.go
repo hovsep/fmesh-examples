@@ -98,15 +98,25 @@ func oscillateBreathing(_ context.Context, this *component.Component) error {
 		return err
 	}
 
-	currentPhase := this.State().Get(statePhase).(float64)
-	currentRate := this.State().Get(stateRate).(int)
+	currentPhase, err := this.State().GetTyped[float64](statePhase)
+	if err != nil {
+		return err
+	}
+	currentRate, err := this.State().GetTyped[int](stateRate)
+	if err != nil {
+		return err
+	}
 	nextPhase := math.Mod(currentPhase+dt/(60.0/float64(currentRate)), 1.0)
 	this.State().Set(statePhase, nextPhase)
 
 	if err := this.OutputByName("pleural_pressure").PutPayloads(diaphragmPressureWave(nextPhase)); err != nil {
 		return err
 	}
-	return this.OutputByName("respiratory_rate").PutPayloads(this.State().Get(stateRate).(int))
+	rate, err := this.State().GetTyped[int](stateRate)
+	if err != nil {
+		return err
+	}
+	return this.OutputByName("respiratory_rate").PutPayloads(rate)
 }
 
 func handleRespiratoryBias(_ context.Context, this *component.Component) error {

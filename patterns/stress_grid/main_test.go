@@ -36,7 +36,9 @@ func TestTotalIsKept(t *testing.T) {
 
 		total := 0.0
 		for c := range fm.Components().All() {
-			total += c.State().Get(stateV).(float64)
+			v, err := c.State().GetTyped[float64](stateV)
+			require.NoError(t, err)
+			total += v
 		}
 		assert.InDelta(t, float64(n*n), total, 1e-9)
 	}

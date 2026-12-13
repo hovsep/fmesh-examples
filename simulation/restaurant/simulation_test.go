@@ -31,7 +31,10 @@ func TestADayIsDeterministic(t *testing.T) {
 func TestADayAddsUp(t *testing.T) {
 	report := runDay(t)
 
-	served, lost := report.Get("parties-served").(int), report.Get("parties-lost").(int)
+	served, err := report.GetTyped[int]("parties-served")
+	require.NoError(t, err)
+	lost, err := report.GetTyped[int]("parties-lost")
+	require.NoError(t, err)
 	assert.Equal(t, openingMinutes, report.Get("minutes-open"))
 	assert.Greater(t, served, 0)
 	assert.Greater(t, lost, 0, "the peaks should be busy enough to lose some parties")

@@ -89,7 +89,10 @@ func emitBloodLoss(_ context.Context, this *component.Component) error {
 		return nil
 	}
 
-	pending := this.State().Get(PendingBleedMl).(float64)
+	pending, err := this.State().GetTyped[float64](PendingBleedMl)
+	if err != nil {
+		return err
+	}
 	if pending <= 0 {
 		return nil
 	}

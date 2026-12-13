@@ -29,7 +29,7 @@ const (
 // newAccount is an actor that holds a balance. Its two behaviours are the
 // two handler tables: "open" accepts withdrawals, "frozen" refuses them.
 func newAccount(name string, opening int) (*component.Component, error) {
-	balance := func(a *actor) int { return a.state().Get(stateBalance).(int) }
+	balance := func(a *actor) (int, error) { return a.state().GetTyped[int](stateBalance) }
 	deposit := func(a *actor, msg *signal.Signal) error {
 		// A body that is not an int fails the activation: the demo's
 		// "corrupted message" crashes the actor.
@@ -37,11 +37,19 @@ func newAccount(name string, opening int) (*component.Component, error) {
 		if err != nil {
 			return fmt.Errorf("deposit: %w", err)
 		}
-		a.state().Set(stateBalance, balance(a)+amount)
+		b, err := balance(a)
+		if err != nil {
+			return err
+		}
+		a.state().Set(stateBalance, b+amount)
 		return nil
 	}
 	inspect := func(a *actor, msg *signal.Signal) error {
-		return a.reply(msg, "snapshot", fmt.Sprintf("balance %d, %s", balance(a), a.state().Get(stateBehaviour)))
+		b, err := balance(a)
+		if err != nil {
+			return err
+		}
+		return a.reply(msg, "snapshot", fmt.Sprintf("balance %d, %s", b, a.state().Get(stateBehaviour)))
 	}
 	restart := func(a *actor, _ *signal.Signal) error {
 		a.state().Set(stateBalance, a.state().Get(stateOpening))
@@ -57,10 +65,14 @@ func newAccount(name string, opening int) (*component.Component, error) {
 				if err != nil {
 					return fmt.Errorf("withdraw: %w", err)
 				}
-				if amount > balance(a) {
-					return a.reply(msg, "insufficient", balance(a))
+				b, err := balance(a)
+				if err != nil {
+					return err
 				}
-				a.state().Set(stateBalance, balance(a)-amount)
+				if amount > b {
+					return a.reply(msg, "insufficient", b)
+				}
+				a.state().Set(stateBalance, b-amount)
 				return a.reply(msg, "ok", amount)
 			},
 			"freeze":  func(a *actor, _ *signal.Signal) error { a.become("frozen"); return nil },
@@ -87,17 +99,21 @@ const statePending = "pending"
 // only when it answers "ok" tell the payee to deposit. Every transfer ends
 // with a report to the outbox.
 func newTeller() (*component.Component, error) {
-	pending := func(a *actor) map[string]transferOrder {
-		return a.state().Get(statePending).(map[string]transferOrder)
+	pending := func(a *actor) (map[string]transferOrder, error) {
+		return a.state().GetTyped[map[string]transferOrder](statePending)
 	}
 	settle := func(answer string, done func(a *actor, t transferOrder) error) handler {
 		return func(a *actor, msg *signal.Signal) error {
+			open, err := pending(a)
+			if err != nil {
+				return err
+			}
 			id := msg.Meta().ValueOrDefault(metaCorr, "")
-			t, ok := pending(a)[id]
+			t, ok := open[id]
 			if !ok {
 				return fmt.Errorf("answer %q to unknown transfer %q", answer, id)
 			}
-			delete(pending(a), id)
+			delete(open, id)
 			return done(a, t)
 		}
 	}
@@ -114,7 +130,11 @@ func newTeller() (*component.Component, error) {
 				if err != nil {
 					return fmt.Errorf("transfer: %w", err)
 				}
-				pending(a)[t.ID] = t
+				open, err := pending(a)
+				if err != nil {
+					return err
+				}
+				open[t.ID] = t
 				return a.send(message(t.From, "withdraw", t.Amount).WithMeta(metaReplyTo, tellerName).WithMeta(metaCorr, t.ID))
 			},
 			"ok": settle("ok", func(a *actor, t transferOrder) error {
@@ -137,19 +157,27 @@ const stateRestarts = "restarts"
 // newSupervisor restarts actors that report a failure. Restart means: the
 // actor goes back to its opening state; the message that crashed it is lost.
 func newSupervisor() (*component.Component, error) {
-	restarts := func(a *actor) map[string]int { return a.state().Get(stateRestarts).(map[string]int) }
+	restarts := func(a *actor) (map[string]int, error) { return a.state().GetTyped[map[string]int](stateRestarts) }
 	return newActor(supervisorName, "watching", map[string]map[string]handler{
 		"watching": {
 			"failed": func(a *actor, msg *signal.Signal) error {
+				counts, err := restarts(a)
+				if err != nil {
+					return err
+				}
 				who := msg.Meta().ValueOrDefault(metaFrom, "")
-				restarts(a)[who]++
+				counts[who]++
 				if err := a.send(message(outboxName, "restarting", fmt.Sprintf("%s: %v", who, msg.Payload()))); err != nil {
 					return err
 				}
 				return a.send(message(who, "restart", nil))
 			},
 			"inspect": func(a *actor, msg *signal.Signal) error {
-				return a.reply(msg, "snapshot", fmt.Sprintf("restarts %v", restarts(a)))
+				counts, err := restarts(a)
+				if err != nil {
+					return err
+				}
+				return a.reply(msg, "snapshot", fmt.Sprintf("restarts %v", counts))
 			},
 		},
 	}, func(s component.State) {

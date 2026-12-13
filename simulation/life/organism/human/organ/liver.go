@@ -121,6 +121,6 @@ func regulateGlucose(_ context.Context, this *component.Component) error {
 // GlucoseFlux is the liver's current net glucose output, mg/dL per second.
 // Negative means it is taking sugar out of the blood.
 func GlucoseFlux(c *component.Component) float64 {
-	flux, _ := c.State().Get(stateGlucoseFlux).(float64)
+	flux, _ := c.State().GetTyped[float64](stateGlucoseFlux)
 	return flux
 }

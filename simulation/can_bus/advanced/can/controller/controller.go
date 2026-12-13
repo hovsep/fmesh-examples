@@ -43,7 +43,11 @@ func New(unitName string) (*component.Component, error) {
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) (err error) {
 			defer func() {
 				// Report current state to bus watchdog
-				ctlState := this.State().Get(stateKeyControllerState).(State)
+				ctlState, stateErr := this.State().GetTyped[State](stateKeyControllerState)
+				if stateErr != nil {
+					err = errors.Join(err, stateErr)
+					return
+				}
 				reportErr := this.OutputByName(common.PortControllerState).PutSignals(signal.New(StateMap{
 					this.Name(): ctlState,
 				}))
@@ -74,7 +78,10 @@ func New(unitName string) (*component.Component, error) {
 
 // Enqueue new frames coming from MCU
 func handleIncomingFrames(ctx context.Context, this *component.Component) error {
-	txQueue := this.State().Get(stateKeyTxQueue).(TxQueue)
+	txQueue, err := this.State().GetTyped[TxQueue](stateKeyTxQueue)
+	if err != nil {
+		return err
+	}
 	defer func() {
 		this.State().Set(stateKeyTxQueue, txQueue)
 	}()
@@ -113,7 +120,10 @@ func getCurrentBit(this *component.Component) (codec.Bit, error) {
 }
 
 func runStateMachine(this *component.Component, currentBit codec.Bit) error {
-	currentState := this.State().Get(stateKeyControllerState).(State)
+	currentState, err := this.State().GetTyped[State](stateKeyControllerState)
+	if err != nil {
+		return err
+	}
 	previousState := currentState // Track previous state for first iteration
 
 	for {
@@ -158,7 +168,10 @@ func getNextState(this *component.Component, previousState, currentState State, 
 }
 
 func handleIdleState(this *component.Component, previousState State, currentBit codec.Bit) (State, error) {
-	txQueue := this.State().Get(stateKeyTxQueue).(TxQueue)
+	txQueue, err := this.State().GetTyped[TxQueue](stateKeyTxQueue)
+	if err != nil {
+		return previousState, err
+	}
 
 	// SOF detected, became passive listener
 	if currentBit.IsDominant() {
@@ -181,7 +194,10 @@ func handleWaitForBusIdleState(this *component.Component, previousState State, c
 	}
 
 	// Track consecutive recessive bits
-	consecutiveRecessiveBitsObserved := this.State().Get(stateKeyConsecutiveRecessiveBitsObserved).(int)
+	consecutiveRecessiveBitsObserved, err := this.State().GetTyped[int](stateKeyConsecutiveRecessiveBitsObserved)
+	if err != nil {
+		return previousState, err
+	}
 	consecutiveRecessiveBitsObserved++
 	this.State().Set(stateKeyConsecutiveRecessiveBitsObserved, consecutiveRecessiveBitsObserved)
 
@@ -196,8 +212,14 @@ func handleWaitForBusIdleState(this *component.Component, previousState State, c
 }
 
 func handleArbitrationState(this *component.Component, previousState State, currentBit codec.Bit) (State, error) {
-	txQueue := this.State().Get(stateKeyTxQueue).(TxQueue)
-	rxBuf := this.State().Get(stateKeyRxBuffer).(codec.Bits)
+	txQueue, err := this.State().GetTyped[TxQueue](stateKeyTxQueue)
+	if err != nil {
+		return previousState, err
+	}
+	rxBuf, err := this.State().GetTyped[codec.Bits](stateKeyRxBuffer)
+	if err != nil {
+		return previousState, err
+	}
 	defer func() {
 		this.State().Set(stateKeyRxBuffer, rxBuf)
 	}()
@@ -270,8 +292,14 @@ func handleArbitrationState(this *component.Component, previousState State, curr
 }
 
 func handleReceiveState(this *component.Component, previousState State, currentBit codec.Bit) (State, error) {
-	rxBuf := this.State().Get(stateKeyRxBuffer).(codec.Bits)
-	bitsExpected := this.State().Get(stateKeyBitsExpected).(int)
+	rxBuf, err := this.State().GetTyped[codec.Bits](stateKeyRxBuffer)
+	if err != nil {
+		return previousState, err
+	}
+	bitsExpected, err := this.State().GetTyped[int](stateKeyBitsExpected)
+	if err != nil {
+		return previousState, err
+	}
 
 	rxUnstuffed, err := rxBuf.WithoutStuffing(codec.ProtocolBitStuffingStep)
 	if err != nil {
@@ -348,7 +376,10 @@ func handleReceiveState(this *component.Component, previousState State, currentB
 }
 
 func handleTransmitState(this *component.Component, previousState State) (State, error) {
-	txQueue := this.State().Get(stateKeyTxQueue).(TxQueue)
+	txQueue, err := this.State().GetTyped[TxQueue](stateKeyTxQueue)
+	if err != nil {
+		return previousState, err
+	}
 	defer func() {
 		this.State().Set(stateKeyTxQueue, txQueue)
 	}()
@@ -414,5 +445,6 @@ func handleStateTransition(this *component.Component, previousState, nextState S
 
 // logger returns the component logger with the current controller state attached
 func logger(this *component.Component) *slog.Logger {
-	return this.Logger().With("state", this.State().Get(stateKeyControllerState).(State))
+	controllerState, _ := this.State().GetTyped[State](stateKeyControllerState)
+	return this.Logger().With("state", controllerState)
 }

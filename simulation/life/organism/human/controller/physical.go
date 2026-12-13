@@ -107,7 +107,10 @@ func emitPhysicalLoad(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("physical controller tick: %w", err)
 	}
 
-	remaining := this.State().Get(ActivityRemaining).(float64)
+	remaining, err := this.State().GetTyped[float64](ActivityRemaining)
+	if err != nil {
+		return err
+	}
 	if remaining > 0 {
 		remaining -= dt
 		if remaining <= 0 {
@@ -119,10 +122,14 @@ func emitPhysicalLoad(_ context.Context, this *component.Component) error {
 		}
 	}
 
+	activityIntensity, err := this.State().GetTyped[float64](ActivityIntensity)
+	if err != nil {
+		return err
+	}
 	return this.OutputByName("physical_load").PutSignals(
-		signal.New(this.State().Get(ActivityIntensity).(float64)).
+		signal.New(activityIntensity).
 			WithMeta("category", "load").
-			WithMeta(ScalarIntensity, this.State().Get(ActivityIntensity).(float64)),
+			WithMeta(ScalarIntensity, activityIntensity),
 	)
 }
 

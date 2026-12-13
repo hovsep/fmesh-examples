@@ -177,8 +177,10 @@ func Test_BodyCommands(t *testing.T) {
 			commands:  []command.Line{"emotion:stimulus 0.8 -0.5"},
 			component: "controller:mental_stress",
 			assertions: func(t *testing.T, state component.State) {
-				arousal := state.Get(controller.Arousal).(float64)
-				valence := state.Get(controller.Valence).(float64)
+				arousal, err := state.GetTyped[float64](controller.Arousal)
+				require.NoError(t, err)
+				valence, err := state.GetTyped[float64](controller.Valence)
+				require.NoError(t, err)
 
 				// Decay has begun, so the peak has passed...
 				assert.Less(t, arousal, 0.8, "arousal should be decaying")
@@ -227,7 +229,8 @@ func Test_ScheduledCommandsReachTheBody(t *testing.T) {
 
 	intake := bodyComponent(t, sim, "controller:intake")
 	simtest.RunFor(sim, 6*interval, func() {
-		total := intake.State().Get(controller.TotalWaterMl).(float64)
+		total, err := intake.State().GetTyped[float64](controller.TotalWaterMl)
+		require.NoError(t, err)
 		assert.GreaterOrEqual(t, total, 4*250.0, "repeating job fired too few times")
 		assert.LessOrEqual(t, total, 6*250.0, "repeating job fired too many times")
 	})

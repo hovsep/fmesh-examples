@@ -22,7 +22,7 @@ func InnerMesh(c *component.Component) *fmesh.FMesh {
 	if c == nil {
 		return nil
 	}
-	mesh, _ := c.State().Get(InnerMeshState).(*fmesh.FMesh)
+	mesh, _ := c.State().GetTyped[*fmesh.FMesh](InnerMeshState)
 	return mesh
 }
 
