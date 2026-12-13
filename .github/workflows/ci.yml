@@ -28,6 +28,9 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Build WebAssembly examples
+        run: GOOS=js GOARCH=wasm go build -o /dev/null ./web/...
+
       - name: Vet
         run: go vet ./...
 

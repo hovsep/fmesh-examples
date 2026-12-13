@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F-Mesh in the browser: email validation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Email validation, a mesh running in this page</h1>
+    <p class="muted">The mesh is Go compiled to WebAssembly. Nothing is sent to a server.</p>
+
+    <form id="form">
+      <input id="input" type="text" placeholder="jane.doe+news@example.com" autocomplete="off" spellcheck="false" disabled>
+      <button id="validate" type="submit" disabled>Loading…</button>
+    </form>
+
+    <section id="result" hidden>
+      <h2 id="status"></h2>
+      <table>
+        <thead><tr><th>Severity</th><th>Check</th><th>Message</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
+
+    <section id="trace-panel" hidden>
+      <h2>Trace</h2>
+      <p class="muted">Which components activated in which cycle.</p>
+      <ol id="trace"></ol>
+    </section>
+
+    <section>
+      <h2>The mesh</h2>
+      <img src="email%20validation-graph.svg" alt="Graph of the validation mesh: normalize, parse, eight checks, aggregate">
+    </section>
+  </main>
+  <script src="wasm_exec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
