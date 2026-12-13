@@ -82,14 +82,22 @@ func emitExcretionIntent(_ context.Context, this *component.Component) error {
 		return nil
 	}
 
-	if this.State().Get(PendingUrination).(bool) {
+	pendingUrination, err := this.State().GetTyped[bool](PendingUrination)
+	if err != nil {
+		return err
+	}
+	if pendingUrination {
 		this.State().Set(PendingUrination, false)
 		if err := this.OutputByName("urine_out").PutSignals(voidIntent()); err != nil {
 			return err
 		}
 	}
 
-	if this.State().Get(PendingDefecation).(bool) {
+	pendingDefecation, err := this.State().GetTyped[bool](PendingDefecation)
+	if err != nil {
+		return err
+	}
+	if pendingDefecation {
 		this.State().Set(PendingDefecation, false)
 		if err := this.OutputByName("feces_out").PutSignals(voidIntent()); err != nil {
 			return err

@@ -173,9 +173,18 @@ func regulateSkin(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("skin tick: %w", err)
 	}
 
-	core := this.State().Get(body.CoreTemperature).(float64)
-	ambient := this.State().Get(stateAmbientTemp).(float64)
-	uvi := this.State().Get(stateUVIndex).(float64)
+	core, err := this.State().GetTyped[float64](body.CoreTemperature)
+	if err != nil {
+		return err
+	}
+	ambient, err := this.State().GetTyped[float64](stateAmbientTemp)
+	if err != nil {
+		return err
+	}
+	uvi, err := this.State().GetTyped[float64](stateUVIndex)
+	if err != nil {
+		return err
+	}
 
 	// Water: steady insensible loss plus sweat once hot.
 	sweatRate := SweatRateAt(core)

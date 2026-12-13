@@ -116,7 +116,9 @@ func exchangeBloodGases(_ context.Context, this *component.Component) error {
 		for sig := range in.Signals().All() {
 			lost += sig.Float64OrDefault(0)
 		}
-		bleed(this, lost)
+		if err := bleed(this, lost); err != nil {
+			return err
+		}
 	}
 
 	// Phase A: time tick -> let time pass, publish current levels, remember dt.
@@ -126,7 +128,9 @@ func exchangeBloodGases(_ context.Context, this *component.Component) error {
 			return err
 		}
 		this.State().Set(stateDt, dt)
-		advanceWithTime(this, dt)
+		if err := advanceWithTime(this, dt); err != nil {
+			return err
+		}
 		return publishBloodLevels(this)
 	}
 
@@ -137,16 +141,30 @@ func exchangeBloodGases(_ context.Context, this *component.Component) error {
 	// updateBloodLevels treats absent airflow as zero net flow, so no fresh air is
 	// pulled in.
 	if this.InputByName("airflow").HasSignals() || this.InputByName("secretions").HasSignals() {
-		updateBloodLevels(this)
+		if err := updateBloodLevels(this); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
 func publishBloodLevels(this *component.Component) error {
-	content := this.State().Get(stateContent).(float64)
-	hemoglobin := this.State().Get(stateHemoglobin).(float64)
-	carboxy := this.State().Get(stateCarboxy).(float64)
-	paCO2 := this.State().Get(statePaCO2).(float64)
+	content, err := this.State().GetTyped[float64](stateContent)
+	if err != nil {
+		return err
+	}
+	hemoglobin, err := this.State().GetTyped[float64](stateHemoglobin)
+	if err != nil {
+		return err
+	}
+	carboxy, err := this.State().GetTyped[float64](stateCarboxy)
+	if err != nil {
+		return err
+	}
+	paCO2, err := this.State().GetTyped[float64](statePaCO2)
+	if err != nil {
+		return err
+	}
 
 	effective := bloodstream.EffectiveHemoglobin(hemoglobin, carboxy)
 	paO2 := bloodstream.TensionForContent(effective, content)
@@ -165,6 +183,14 @@ func publishBloodLevels(this *component.Component) error {
 		(oxyFraction*(1-carboxy)+carboxy)*100,
 		bloodstream.MinSaturation, bloodstream.MaxSaturation)
 
+	volume, err := this.State().GetTyped[float64](stateVolume)
+	if err != nil {
+		return err
+	}
+	glucoseLevel, err := this.State().GetTyped[float64](stateGlucoseLevel)
+	if err != nil {
+		return err
+	}
 	venousBlood := signal.New("venous_blood").
 		WithMeta("category", "gas").
 		WithMeta("type", "venous").
@@ -175,8 +201,8 @@ func publishBloodLevels(this *component.Component) error {
 		WithMeta("pH", bloodstream.PHAt(paCO2)).
 		WithMeta("CaO2", content).
 		WithMeta("hemoglobin", hemoglobin).
-		WithMeta("volume_l", this.State().Get(stateVolume).(float64)).
-		WithMeta("glucose_level", this.State().Get(stateGlucoseLevel).(float64)).
+		WithMeta("volume_l", volume).
+		WithMeta("glucose_level", glucoseLevel).
 		WithMetaMany(circulatingHormones(this))
 
 	return errors.Join(
@@ -188,12 +214,27 @@ func publishBloodLevels(this *component.Component) error {
 	)
 }
 
-func updateBloodLevels(this *component.Component) {
-	dt := this.State().Get(stateDt).(float64)
-	content := this.State().Get(stateContent).(float64)
-	hemoglobin := this.State().Get(stateHemoglobin).(float64)
-	carboxy := this.State().Get(stateCarboxy).(float64)
-	co2 := this.State().Get(statePaCO2).(float64)
+func updateBloodLevels(this *component.Component) error {
+	dt, err := this.State().GetTyped[float64](stateDt)
+	if err != nil {
+		return err
+	}
+	content, err := this.State().GetTyped[float64](stateContent)
+	if err != nil {
+		return err
+	}
+	hemoglobin, err := this.State().GetTyped[float64](stateHemoglobin)
+	if err != nil {
+		return err
+	}
+	carboxy, err := this.State().GetTyped[float64](stateCarboxy)
+	if err != nil {
+		return err
+	}
+	co2, err := this.State().GetTyped[float64](statePaCO2)
+	if err != nil {
+		return err
+	}
 
 	// Only the hemoglobin carbon monoxide has left alone can carry anything.
 	effective := bloodstream.EffectiveHemoglobin(hemoglobin, carboxy)
@@ -279,7 +320,11 @@ func updateBloodLevels(this *component.Component) {
 	// through however many decilitres of blood there are. Lose volume and the
 	// same draw costs more, which is why haemorrhage suffocates a body whose
 	// lungs are perfectly good.
-	if dl := this.State().Get(stateVolume).(float64) * bloodstream.DLPerLiter; dl > 0 {
+	volume, err := this.State().GetTyped[float64](stateVolume)
+	if err != nil {
+		return err
+	}
+	if dl := volume * bloodstream.DLPerLiter; dl > 0 {
 		content -= o2DrawPerSec * dt / dl
 	}
 
@@ -305,6 +350,7 @@ func updateBloodLevels(this *component.Component) {
 
 	this.State().Set(stateContent, content)
 	this.State().Set(statePaCO2, co2)
+	return nil
 }
 
 func hormoneState(hormone string) string {
@@ -326,14 +372,14 @@ func hormoneState(hormone string) string {
 //
 // Signals may arrive any number of times per tick. A tick happens once. Work
 // that depends on elapsed time belongs where the elapsed time is.
-func advanceWithTime(this *component.Component, dt float64) {
+func advanceWithTime(this *component.Component, dt float64) error {
 	// A hormone level is never a command that has to be cancelled: a gland that
 	// stops secreting is a level that fades on its own, at whatever pace that
 	// hormone is cleared. Adrenaline is gone in minutes, cortisol takes hours,
 	// and that difference is the whole reason a body has both.
 	for _, hormone := range bloodstream.Hormones {
 		key := hormoneState(hormone)
-		level, _ := this.State().Get(key).(float64)
+		level, _ := this.State().GetTyped[float64](key)
 		this.State().Set(key, mathx.Clamp(
 			mathx.DecayToward(level, 0, dt, bloodstream.HormoneHalfLife(hormone)), 0, 1))
 	}
@@ -341,10 +387,21 @@ func advanceWithTime(this *component.Component, dt float64) {
 	// Carbon monoxide comes off the hemoglobin at a pace set by how much oxygen
 	// is competing for the same site, which is why the treatment for the poison
 	// is the gas it displaced.
-	content := this.State().Get(stateContent).(float64)
+	content, err := this.State().GetTyped[float64](stateContent)
+	if err != nil {
+		return err
+	}
+	hemoglobin, err := this.State().GetTyped[float64](stateHemoglobin)
+	if err != nil {
+		return err
+	}
+	carboxy, err := this.State().GetTyped[float64](stateCarboxy)
+	if err != nil {
+		return err
+	}
 	effective := bloodstream.EffectiveHemoglobin(
-		this.State().Get(stateHemoglobin).(float64),
-		this.State().Get(stateCarboxy).(float64))
+		hemoglobin,
+		carboxy)
 	paO2 := bloodstream.TensionForContent(effective, content)
 
 	this.State().Update(stateCarboxy, func(v any) any {
@@ -353,7 +410,10 @@ func advanceWithTime(this *component.Component, dt float64) {
 			0, bloodstream.MaxCarboxyhemoglobin)
 	})
 
-	refill(this, dt)
+	if err := refill(this, dt); err != nil {
+		return err
+	}
+	return nil
 }
 
 // accumulateHormones folds this tick's secretion into each circulating level.
@@ -361,7 +421,7 @@ func advanceWithTime(this *component.Component, dt float64) {
 func accumulateHormones(this *component.Component, secreted map[string]float64, dt float64) {
 	for _, hormone := range bloodstream.Hormones {
 		key := hormoneState(hormone)
-		level, _ := this.State().Get(key).(float64)
+		level, _ := this.State().GetTyped[float64](key)
 		this.State().Set(key, mathx.Clamp(level+secreted[hormone]*dt, 0, 1))
 	}
 }
@@ -371,7 +431,7 @@ func accumulateHormones(this *component.Component, secreted map[string]float64, 
 func circulatingHormones(this *component.Component) map[string]float64 {
 	levels := make(map[string]float64, len(bloodstream.Hormones))
 	for _, hormone := range bloodstream.Hormones {
-		levels[hormone], _ = this.State().Get(hormoneState(hormone)).(float64)
+		levels[hormone], _ = this.State().GetTyped[float64](hormoneState(hormone))
 	}
 	return levels
 }
@@ -387,13 +447,17 @@ const MinSurvivableVolume = 1.5 // litres
 // measured early in a haemorrhage is a trap -- it reads normal while the patient
 // is exsanguinating, because the patient is losing red cells and plasma in the
 // proportion they were already in.
-func bleed(this *component.Component, lostMl float64) {
+func bleed(this *component.Component, lostMl float64) error {
 	if lostMl <= 0 {
-		return
+		return nil
 	}
 
-	volume := this.State().Get(stateVolume).(float64)
+	volume, err := this.State().GetTyped[float64](stateVolume)
+	if err != nil {
+		return err
+	}
 	this.State().Set(stateVolume, max(volume-lostMl/1000.0, MinSurvivableVolume))
+	return nil
 }
 
 // transcapillaryRefillHalfLifeSec is how fast the body pulls fluid in from its
@@ -426,15 +490,18 @@ const stateAutotransfused string = "autotransfused_l"
 
 // refill moves interstitial fluid into the circulation, toward the volume the
 // body wants. It buys back pressure at the cost of concentration.
-func refill(this *component.Component, dt float64) {
-	volume := this.State().Get(stateVolume).(float64)
+func refill(this *component.Component, dt float64) error {
+	volume, err := this.State().GetTyped[float64](stateVolume)
+	if err != nil {
+		return err
+	}
 	if volume >= bloodstream.NormalBloodVolume {
-		return
+		return nil
 	}
 
-	borrowed, _ := this.State().Get(stateAutotransfused).(float64)
+	borrowed, _ := this.State().GetTyped[float64](stateAutotransfused)
 	if borrowed >= MaxAutotransfusionL {
-		return
+		return nil
 	}
 
 	restored := mathx.DecayToward(volume, bloodstream.NormalBloodVolume, dt, transcapillaryRefillHalfLifeSec)
@@ -452,6 +519,7 @@ func refill(this *component.Component, dt float64) {
 		this.State().Update(stateContent, func(v any) any { return v.(float64) * dilution })
 	}
 	this.State().Set(stateVolume, restored)
+	return nil
 }
 
 // alveolarPO2 is what the lungs are currently offering, averaged across them.

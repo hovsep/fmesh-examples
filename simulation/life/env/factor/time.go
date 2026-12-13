@@ -63,7 +63,10 @@ func GetTimeComponent(tick time.Duration) (*component.Component, error) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			// No need to check for inputs, just tick on every activation
 
-			step := this.State().Get(stateTickDuration).(time.Duration)
+			step, err := this.State().GetTyped[time.Duration](stateTickDuration)
+			if err != nil {
+				return err
+			}
 
 			this.State().Update("tick_count", func(v any) any {
 				return v.(uint64) + 1
@@ -73,16 +76,30 @@ func GetTimeComponent(tick time.Duration) (*component.Component, error) {
 				return v.(time.Duration) + step
 			})
 
-			simStartTime := this.State().Get("sim_start_time").(time.Time)
-			simDuration := this.State().Get("sim_duration").(time.Duration)
+			simStartTime, err := this.State().GetTyped[time.Time]("sim_start_time")
+			if err != nil {
+				return err
+			}
+			simDuration, err := this.State().GetTyped[time.Duration]("sim_duration")
+			if err != nil {
+				return err
+			}
 			this.State().Update("sim_wall_time", func(v any) any {
 				return simStartTime.Add(simDuration)
 			})
 
+			tickCount, err := this.State().GetTyped[uint64]("tick_count")
+			if err != nil {
+				return err
+			}
+			simWallTime, err := this.State().GetTyped[time.Time]("sim_wall_time")
+			if err != nil {
+				return err
+			}
 			nextTick := simtime.PackTick(
-				this.State().Get("tick_count").(uint64),
-				this.State().Get("sim_duration").(time.Duration),
-				this.State().Get("sim_wall_time").(time.Time),
+				tickCount,
+				simDuration,
+				simWallTime,
 				step,
 			)
 			return this.OutputByName("tick").PutSignals(nextTick)

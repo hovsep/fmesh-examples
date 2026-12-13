@@ -77,9 +77,20 @@ func newDrive(c string) (*component.Component, error) {
 			s.Set("chain", true)
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			out := this.State().Get("out").(float64)
-			actual := latest(this.InputByName(portFeedback), this.State().Get("actual").(float64))
-			chain := latest(this.InputByName(portChain), this.State().Get("chain").(bool))
+			out, err := this.State().GetTyped[float64]("out")
+			if err != nil {
+				return err
+			}
+			actual, err := this.State().GetTyped[float64]("actual")
+			if err != nil {
+				return err
+			}
+			actual = latest(this.InputByName(portFeedback), actual)
+			chain, err := this.State().GetTyped[bool]("chain")
+			if err != nil {
+				return err
+			}
+			chain = latest(this.InputByName(portChain), chain)
 			this.State().Set("actual", actual)
 			this.State().Set("chain", chain)
 
@@ -118,7 +129,11 @@ func newMotor(c string) (*component.Component, error) {
 		component.WithOutputs(portShaft, portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("released", false) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			released := latest(this.InputByName(portBrake), this.State().Get("released").(bool))
+			released, err := this.State().GetTyped[bool]("released")
+			if err != nil {
+				return err
+			}
+			released = latest(this.InputByName(portBrake), released)
 			this.State().Set("released", released)
 			if !this.InputByName(portPower).HasSignals() {
 				return nil
@@ -154,12 +169,19 @@ func newBrake(c string) (*component.Component, error) {
 			s.Set("chain", true)
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			chain := latest(this.InputByName(portChain), this.State().Get("chain").(bool))
+			chain, err := this.State().GetTyped[bool]("chain")
+			if err != nil {
+				return err
+			}
+			chain = latest(this.InputByName(portChain), chain)
 			this.State().Set("chain", chain)
 			if !this.InputByName(portLift).HasSignals() {
 				return nil
 			}
-			lift := this.State().Get("lift").(float64)
+			lift, err := this.State().GetTyped[float64]("lift")
+			if err != nil {
+				return err
+			}
 			if latest(this.InputByName(portLift), false) && chain {
 				lift = min(1, lift+dt/brakeLiftTime)
 			} else {
@@ -192,7 +214,11 @@ func newEncoder(c string) (*component.Component, error) {
 		component.WithInitialState(func(s component.State) { s.Set("pulses", 0.0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			speed := latest(this.InputByName(portShaft), 0.0)
-			pulses := this.State().Get("pulses").(float64) + speed*dt*pulsesPerMetre
+			pulses, err := this.State().GetTyped[float64]("pulses")
+			if err != nil {
+				return err
+			}
+			pulses = pulses + speed*dt*pulsesPerMetre
 			this.State().Set("pulses", pulses)
 			if err := this.OutputByName(portSpeed).PutSignals(signal.New(speed)); err != nil {
 				return err
@@ -217,7 +243,11 @@ func newSheave(c string) (*component.Component, error) {
 		component.WithInitialState(func(s component.State) { s.Set("angle", 0.0) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			speed := latest(this.InputByName(portShaft), 0.0)
-			angle := math.Mod(this.State().Get("angle").(float64)+speed*dt/(sheaveDiam/2), 2*math.Pi)
+			angle, err := this.State().GetTyped[float64]("angle")
+			if err != nil {
+				return err
+			}
+			angle = math.Mod(angle+speed*dt/(sheaveDiam/2), 2*math.Pi)
 			this.State().Set("angle", angle)
 			if err := this.OutputByName(portRope).PutSignals(signal.New(speed)); err != nil {
 				return err
@@ -242,7 +272,11 @@ func newCar(c string, start int) (*component.Component, error) {
 		component.WithInitialState(func(s component.State) { s.Set("pos", floorPos(start)) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			speed := latest(this.InputByName(portRope), 0.0)
-			pos := this.State().Get("pos").(float64) + speed*dt
+			pos, err := this.State().GetTyped[float64]("pos")
+			if err != nil {
+				return err
+			}
+			pos = pos + speed*dt
 			this.State().Set("pos", pos)
 			m := Motion{Pos: pos, Speed: speed}
 			if err := this.OutputByName(portPosition).PutSignals(signal.New(m)); err != nil {
@@ -267,7 +301,11 @@ func newCounterweight(c string, start int) (*component.Component, error) {
 		component.WithOutputs(portTelemetry),
 		component.WithInitialState(func(s component.State) { s.Set("pos", travel-floorPos(start)) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			pos := this.State().Get("pos").(float64) - latest(this.InputByName(portRope), 0.0)*dt
+			pos, err := this.State().GetTyped[float64]("pos")
+			if err != nil {
+				return err
+			}
+			pos = pos - latest(this.InputByName(portRope), 0.0)*dt
 			this.State().Set("pos", pos)
 			return report(this, PosState{Pos: pos})
 		}),
@@ -344,7 +382,10 @@ func newSafetyChain(c string, contacts []string) (*component.Component, error) {
 			s.Set("closed", closed)
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			closed := this.State().Get("closed").(map[string]bool)
+			closed, err := this.State().GetTyped[map[string]bool]("closed")
+			if err != nil {
+				return err
+			}
 			for sig := range this.InputByName(portContact).Signals().All() {
 				ct, err := sig.As[Contact]()
 				if err != nil {

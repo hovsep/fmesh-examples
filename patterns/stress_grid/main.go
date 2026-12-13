@@ -134,7 +134,11 @@ func newCell(name string, rounds int) (*component.Component, error) {
 			} else {
 				// Weight 1/5 each for the cell and its four neighbours: the grid's
 				// total stays the same, and every value drifts to the mean.
-				state.Set(stateV, (state.Get(stateV).(float64)+sum)/float64(count+1))
+				v, err := state.GetTyped[float64](stateV)
+				if err != nil {
+					return err
+				}
+				state.Set(stateV, (v+sum)/float64(count+1))
 			}
 			done := state.UpdateAndGet(stateN, func(old any) any {
 				if old == nil {
@@ -222,7 +226,10 @@ func run(fm *fmesh.FMesh, n int) (*report, error) {
 
 	r.minV, r.maxV = 1e300, -1e300
 	for c := range fm.Components().All() {
-		v := c.State().Get(stateV).(float64)
+		v, err := c.State().GetTyped[float64](stateV)
+		if err != nil {
+			return nil, err
+		}
 		r.minV, r.maxV = min(r.minV, v), max(r.maxV, v)
 	}
 	return r, nil

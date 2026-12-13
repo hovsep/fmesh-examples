@@ -2,6 +2,7 @@ package physiology
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/hovsep/fmesh-examples/simulation/life/bloodstream"
@@ -153,7 +154,11 @@ func latchVitals(_ context.Context, this *component.Component) error {
 		// decilitres to the litre turns the pair into mL per minute.
 		content := sig.Meta().ValueOrDefault("CaO2", bloodstream.NormalOxygenContent)
 		this.State().Set(loadContent, content)
-		this.State().Set(loadDelivery, content*10*this.State().Get(loadOutput).(float64))
+		output, err := this.State().GetTyped[float64](loadOutput)
+		if err != nil {
+			return err
+		}
+		this.State().Set(loadDelivery, content*10*output)
 	}
 	if sig := firstSignal(this, "map"); sig != nil {
 		this.State().Set(loadMAP, sig.Float64OrDefault(da.NormalMAP))
@@ -171,7 +176,12 @@ func inflictDamage(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("physiological load tick: %w", err)
 	}
 
-	get := func(key string) float64 { return this.State().Get(key).(float64) }
+	var missing error
+	get := func(key string) float64 {
+		v, err := this.State().GetTyped[float64](key)
+		missing = errors.Join(missing, err)
+		return v
+	}
 
 	// Severity of each stressor, 0..1.
 	dehydration := rampUpAsFalls(get(body.HydrationPct), dehydrationOnset, dehydrationFull)
@@ -181,6 +191,9 @@ func inflictDamage(_ context.Context, this *component.Component) error {
 	hyperthermia := rampUpAsRises(get(body.CoreTemperature), hyperthermiaOnset, hyperthermiaFull)
 	hypothermia := rampUpAsFalls(get(body.CoreTemperature), hypothermiaOnset, hypothermiaFull)
 	temperature := max(hyperthermia, hypothermia)
+	if missing != nil {
+		return missing
+	}
 
 	// Per-organ sensitivity to each stressor. Different profiles give the collapse
 	// a visible order: the kidney goes first when dehydrated, the brain first when

@@ -2,6 +2,7 @@ package physiology
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/hovsep/fmesh-examples/simulation/life/bloodstream"
@@ -123,7 +124,9 @@ func deriveFeelings(_ context.Context, this *component.Component) error {
 		}
 	}
 
-	rememberInputs(this)
+	if err := rememberInputs(this); err != nil {
+		return err
+	}
 
 	// Feelings are published once per tick, so the set is always internally
 	// consistent rather than a mix of readings from different cycles.
@@ -131,7 +134,12 @@ func deriveFeelings(_ context.Context, this *component.Component) error {
 		return nil
 	}
 
-	get := func(key string) float64 { return this.State().Get(key).(float64) }
+	var missing error
+	get := func(key string) float64 {
+		v, err := this.State().GetTyped[float64](key)
+		missing = errors.Join(missing, err)
+		return v
+	}
 
 	feelings := map[string]float64{
 		// Falling reserves read as hunger; falling blood sugar as a headache.
@@ -162,13 +170,16 @@ func deriveFeelings(_ context.Context, this *component.Component) error {
 
 	// Contentment is what is left when nothing else is pressing.
 	feelings[body.FeelingContent] = contentCeiling * (1 - strongest(feelings))
+	if missing != nil {
+		return missing
+	}
 
 	return this.OutputByName("feelings").PutSignals(packFeelings(feelings))
 }
 
 // rememberInputs stores the latest value of each input, since they arrive on
 // different mesh cycles.
-func rememberInputs(this *component.Component) {
+func rememberInputs(this *component.Component) error {
 	if sig := firstSignal(this, "body_state"); sig != nil {
 		s := sig.Meta()
 		this.State().Set(body.EnergyKcal, s.ValueOrDefault(body.EnergyKcal, StartingEnergyKcal))
@@ -179,7 +190,10 @@ func rememberInputs(this *component.Component) {
 	if sig := firstSignal(this, "venous_blood"); sig != nil {
 		// Smoothed rather than stored outright, so a feeling reflects how the
 		// blood has been rather than where it happened to be mid-breath.
-		dt := this.State().Get(stateDt).(float64)
+		dt, err := this.State().GetTyped[float64](stateDt)
+		if err != nil {
+			return err
+		}
 		smooth := func(key string, scalar string, fallback float64) {
 			this.State().Update(key, func(v any) any {
 				return mathx.DecayToward(v.(float64),
@@ -202,6 +216,7 @@ func rememberInputs(this *component.Component) {
 		this.State().Set(stateArousal, sig.Meta().ValueOrDefault("arousal", 0.0))
 		this.State().Set(stateValence, sig.Meta().ValueOrDefault("valence", 0.0))
 	}
+	return nil
 }
 
 func firstSignal(this *component.Component, portName string) *signal.Signal {

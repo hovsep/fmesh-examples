@@ -92,8 +92,14 @@ func newOperation(name string, op Op) (*component.Component, error) {
 				if err != nil || !ready {
 					return err
 				}
-				in := this.State().Get("in").([][]float64)
-				out := this.State().Get("out").([]float64)
+				in, err := this.State().GetTyped[[][]float64]("in")
+				if err != nil {
+					return err
+				}
+				out, err := this.State().GetTyped[[]float64]("out")
+				if err != nil {
+					return err
+				}
 				for i, g := range op.Backward(in, out, grad) {
 					if err := this.OutputByName(gradOutputs[i]).PutSignals(signal.New(g)); err != nil {
 						return err
@@ -165,7 +171,10 @@ func newParam(name string, initial, learningRate float64, batch int) (*component
 		component.WithOutputs(portOut),
 		component.WithInitialState(func(s component.State) { s.Set("value", initial) }),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			value := this.State().Get("value").(float64)
+			value, err := this.State().GetTyped[float64]("value")
+			if err != nil {
+				return err
+			}
 			if this.InputByName(portGrad).HasSignals() {
 				grad, ready, err := collectGrad(this)
 				if err != nil || !ready {

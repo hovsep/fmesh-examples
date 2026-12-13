@@ -127,8 +127,14 @@ func digest(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("gi tract tick: %w", err)
 	}
 
-	kcal := this.State().Get(StateStomachKcal).(float64)
-	water := this.State().Get(StateStomachMl).(float64)
+	kcal, err := this.State().GetTyped[float64](StateStomachKcal)
+	if err != nil {
+		return err
+	}
+	water, err := this.State().GetTyped[float64](StateStomachMl)
+	if err != nil {
+		return err
+	}
 
 	// What is left after this tick's emptying; the difference crossed into the
 	// body. Exponential emptying releases a big meal faster at first and tails
@@ -163,5 +169,9 @@ func digest(_ context.Context, this *component.Component) error {
 	if err := this.OutputByName("stomach_fill").PutPayloads(stomachPct); err != nil {
 		return err
 	}
-	return this.OutputByName("bowel_fill").PutPayloads(this.State().Get(StateBowelPct).(float64))
+	bowelPct, err := this.State().GetTyped[float64](StateBowelPct)
+	if err != nil {
+		return err
+	}
+	return this.OutputByName("bowel_fill").PutPayloads(bowelPct)
 }

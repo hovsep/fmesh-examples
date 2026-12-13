@@ -106,10 +106,13 @@ func oscillateHeart(_ context.Context, this *component.Component) error {
 	}
 
 	// Advance phase
+	currentRate, err := this.State().GetTyped[int](stateRate)
+	if err != nil {
+		return err
+	}
 	var nextPhase float64
 	this.State().Update(statePhase, func(old any) any {
 		currentPhase := old.(float64)
-		currentRate := this.State().Get(stateRate).(int)
 		phaseStep := dt / (60.0 / float64(currentRate))
 		nextPhase = math.Mod(currentPhase+phaseStep, 1.0)
 		return nextPhase
@@ -174,11 +177,23 @@ func handleCardiacBias(_ context.Context, this *component.Component) error {
 	// a fever comes with a fast pulse, and it is the far end of a chain that
 	// starts outdoors: the sun warms the air, the air warms the body, and the
 	// heart answers a temperature nobody told it about.
+	coreTemperature, err := this.State().GetTyped[float64](stateCoreTemperature)
+	if err != nil {
+		return err
+	}
 	demanded = min(demanded+feverBpmPerDegree*
-		max(this.State().Get(stateCoreTemperature).(float64)-body.NormalCoreTemperature, 0), maxBPM)
+		max(coreTemperature-body.NormalCoreTemperature, 0), maxBPM)
 	this.State().Update(stateRateExact, func(v any) any {
 		return mathx.DecayToward(v.(float64), demanded, dt, cardiacRateHalfLifeSec)
 	})
-	this.State().Set(stateRate, int(math.Round(this.State().Get(stateRateExact).(float64))))
-	return this.OutputByName("rate").PutPayloads(this.State().Get(stateRate).(int))
+	rateExact, err := this.State().GetTyped[float64](stateRateExact)
+	if err != nil {
+		return err
+	}
+	this.State().Set(stateRate, int(math.Round(rateExact)))
+	rate, err := this.State().GetTyped[int](stateRate)
+	if err != nil {
+		return err
+	}
+	return this.OutputByName("rate").PutPayloads(rate)
 }

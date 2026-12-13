@@ -213,7 +213,8 @@ func Read(c *component.Component) Supply {
 		return Supply{}
 	}
 	get := func(key string, fallback float64) float64 {
-		v, ok := c.State().Get(key).(float64)
+		v, err := c.State().GetTyped[float64](key)
+		ok := err == nil
 		if !ok {
 			return fallback
 		}
@@ -241,12 +242,13 @@ func Sufficiency(c *component.Component) float64 {
 		return 0
 	}
 
-	content, ok := c.State().Get(stateContent).(float64)
+	content, err := c.State().GetTyped[float64](stateContent)
+	ok := err == nil
 	if !ok {
 		return 1
 	}
-	onset, _ := c.State().Get(stateOnset).(float64)
-	fail, _ := c.State().Get(stateFail).(float64)
+	onset, _ := c.State().GetTyped[float64](stateOnset)
+	fail, _ := c.State().GetTyped[float64](stateFail)
 	if onset <= fail {
 		return 1
 	}
@@ -259,7 +261,7 @@ func O2PerMinute(c *component.Component) float64 {
 	if c == nil {
 		return 0
 	}
-	v, _ := c.State().Get(stateO2PerMinute).(float64)
+	v, _ := c.State().GetTyped[float64](stateO2PerMinute)
 	return v
 }
 
@@ -269,6 +271,7 @@ func IsPerfused(c *component.Component) bool {
 	if c == nil {
 		return false
 	}
-	_, ok := c.State().Get(stateO2PerMinute).(float64)
+	_, err := c.State().GetTyped[float64](stateO2PerMinute)
+	ok := err == nil
 	return ok
 }

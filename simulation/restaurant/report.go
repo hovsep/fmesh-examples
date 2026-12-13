@@ -51,7 +51,11 @@ func newReport(numberOfTables int, revenuePerGuest int) (*component.Component, e
 // countTheMinutes adds the ticks to the minutes open.
 func countTheMinutes(_ context.Context, this *component.Component) error {
 	state := this.State()
-	state.Set("minutes-open", state.Get("minutes-open").(int)+this.InputByName("tick").Signals().Len())
+	minutesOpen, err := state.GetTyped[int]("minutes-open")
+	if err != nil {
+		return err
+	}
+	state.Set("minutes-open", minutesOpen+this.InputByName("tick").Signals().Len())
 	return nil
 }
 
@@ -59,10 +63,22 @@ func countTheMinutes(_ context.Context, this *component.Component) error {
 // carries its whole story in its labels.
 func countServedParties(_ context.Context, this *component.Component) error {
 	state := this.State()
-	partiesServed := state.Get("parties-served").(int)
-	guestsServed := state.Get("guests-served").(int)
-	waitMinutes := state.Get("wait-minutes").(int)
-	busyTableMinutes := state.Get("busy-table-minutes").(int)
+	partiesServed, err := state.GetTyped[int]("parties-served")
+	if err != nil {
+		return err
+	}
+	guestsServed, err := state.GetTyped[int]("guests-served")
+	if err != nil {
+		return err
+	}
+	waitMinutes, err := state.GetTyped[int]("wait-minutes")
+	if err != nil {
+		return err
+	}
+	busyTableMinutes, err := state.GetTyped[int]("busy-table-minutes")
+	if err != nil {
+		return err
+	}
 
 	for party := range this.InputByName("served").Signals().All() {
 		guests, err := party.As[int]()
@@ -86,8 +102,14 @@ func countServedParties(_ context.Context, this *component.Component) error {
 // countLostParties books every party that gave up waiting.
 func countLostParties(_ context.Context, this *component.Component) error {
 	state := this.State()
-	partiesLost := state.Get("parties-lost").(int)
-	guestsLost := state.Get("guests-lost").(int)
+	partiesLost, err := state.GetTyped[int]("parties-lost")
+	if err != nil {
+		return err
+	}
+	guestsLost, err := state.GetTyped[int]("guests-lost")
+	if err != nil {
+		return err
+	}
 
 	for party := range this.InputByName("lost").Signals().All() {
 		guests, err := party.As[int]()
@@ -107,16 +129,38 @@ func countLostParties(_ context.Context, this *component.Component) error {
 func updateTheFigures(numberOfTables int, revenuePerGuest int) component.ActivationFunc {
 	return func(_ context.Context, this *component.Component) error {
 		state := this.State()
-		minutes := state.Get("minutes-open").(int)
-		partiesServed := state.Get("parties-served").(int)
+		minutes, err := state.GetTyped[int]("minutes-open")
+		if err != nil {
+			return err
+		}
+		partiesServed, err := state.GetTyped[int]("parties-served")
+		if err != nil {
+			return err
+		}
 		if partiesServed > 0 {
-			state.Set("average-wait", float64(state.Get("wait-minutes").(int))/float64(partiesServed))
+			waitMinutes, err := state.GetTyped[int]("wait-minutes")
+			if err != nil {
+				return err
+			}
+			state.Set("average-wait", float64(waitMinutes)/float64(partiesServed))
 		}
 		if minutes > 0 {
-			state.Set("utilisation", 100*float64(state.Get("busy-table-minutes").(int))/float64(numberOfTables*minutes))
+			busyTableMinutes, err := state.GetTyped[int]("busy-table-minutes")
+			if err != nil {
+				return err
+			}
+			state.Set("utilisation", 100*float64(busyTableMinutes)/float64(numberOfTables*minutes))
 		}
-		state.Set("revenue", state.Get("guests-served").(int)*revenuePerGuest)
-		state.Set("lost-revenue", state.Get("guests-lost").(int)*revenuePerGuest)
+		guestsServed, err := state.GetTyped[int]("guests-served")
+		if err != nil {
+			return err
+		}
+		state.Set("revenue", guestsServed*revenuePerGuest)
+		guestsLost, err := state.GetTyped[int]("guests-lost")
+		if err != nil {
+			return err
+		}
+		state.Set("lost-revenue", guestsLost*revenuePerGuest)
 		return nil
 	}
 }

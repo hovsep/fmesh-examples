@@ -34,17 +34,21 @@ func Test_DrinkingReachesTheBody(t *testing.T) {
 	gi := bodyComponent(t, sim, "da:gi_tract")
 	body := bodyComponent(t, sim, "physiology:physiological_state")
 
-	hydrationBefore := body.State().Get(physiology.StateHydrationMl).(float64)
+	hydrationBefore, err := body.State().GetTyped[float64](physiology.StateHydrationMl)
+	require.NoError(t, err)
 
 	simtest.RunFor(sim, 2*time.Minute, func() {
 		// Some of the glass has left the stomach...
-		stomach := gi.State().Get(da.StateStomachMl).(float64)
+		stomach, err := gi.State().GetTyped[float64](da.StateStomachMl)
+		require.NoError(t, err)
 		assert.Less(t, stomach, 500.0, "the stomach should have started emptying")
 		assert.Greater(t, stomach, 0.0, "500 mL should not vanish in two minutes")
 
 		// ...and the water that left it is now in the body. Insensible loss and
 		// urine run the other way, so this checks the net gain is still positive.
-		assert.Greater(t, body.State().Get(physiology.StateHydrationMl).(float64), hydrationBefore,
+		hydrationMl, err := body.State().GetTyped[float64](physiology.StateHydrationMl)
+		require.NoError(t, err)
+		assert.Greater(t, hydrationMl, hydrationBefore,
 			"drinking should raise total body water")
 	})
 }
@@ -70,7 +74,9 @@ func Test_EatingRaisesBloodGlucoseAndTheLiverStartsStoringIt(t *testing.T) {
 	liver := bodyComponent(t, sim, "organ:liver")
 
 	simtest.RunFor(sim, 5*time.Minute, func() {
-		assert.Greater(t, body.State().Get(physiology.StateGlycemia).(float64), physiology.NormalGlycemia,
+		glycemia, err := body.State().GetTyped[float64](physiology.StateGlycemia)
+		require.NoError(t, err)
+		assert.Greater(t, glycemia, physiology.NormalGlycemia,
 			"a meal should raise blood glucose above fasting level")
 		assert.Less(t, organ.GlucoseFlux(liver), organ.BasalHepaticGlucoseOutput,
 			"and insulin should already have damped the liver's own glucose output")
@@ -89,7 +95,8 @@ func Test_DigestionIsNotInstant(t *testing.T) {
 	// The delay is the point: food should linger in the stomach and be released
 	// into the body slowly, not appear the instant it is swallowed.
 	simtest.RunFor(sim, 90*time.Second, func() {
-		stomach := gi.State().Get(da.StateStomachKcal).(float64)
+		stomach, err := gi.State().GetTyped[float64](da.StateStomachKcal)
+		require.NoError(t, err)
 		assert.Greater(t, stomach, 60.0,
 			"most of a small meal should still be in the stomach a minute after eating it")
 	})
@@ -108,7 +115,9 @@ func Test_EatingSpansTime(t *testing.T) {
 	simtest.RunFor(sim, time.Minute, func() {
 		// At ~3 kcal/s only ~180 kcal is eaten in a minute; the stomach holds no
 		// more than what has been swallowed so far.
-		assert.Less(t, gi.State().Get(da.StateStomachKcal).(float64), 250.0,
+		stomachKcal, err := gi.State().GetTyped[float64](da.StateStomachKcal)
+		require.NoError(t, err)
+		assert.Less(t, stomachKcal, 250.0,
 			"a 600 kcal meal should not be fully eaten within a minute")
 		// The full amount was commanded up front, even though delivery lingers.
 		assert.Equal(t, 600.0, intake.State().Get(controller.TotalFoodKcal))
@@ -127,7 +136,7 @@ func Test_DrinkingSpansProportionallyToVolume(t *testing.T) {
 		var remaining float64
 		require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 			hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
-				processes, _ := intake.State().Get(controller.StateProcesses).(*simtime.ProcessSet)
+				processes, _ := intake.State().GetTyped[*simtime.ProcessSet](controller.StateProcesses)
 				if processes != nil {
 					remaining = processes.RemainingOf(controller.KindWaterMl)
 				}
@@ -155,9 +164,13 @@ func Test_ExertionBurnsEnergyAndWarmsTheBody(t *testing.T) {
 	body := bodyComponent(t, sim, "physiology:physiological_state")
 
 	simtest.RunFor(sim, 3*time.Minute, func() {
-		assert.Less(t, body.State().Get(physiology.StateEnergyKcal).(float64), physiology.StartingEnergyKcal,
+		energyKcal, err := body.State().GetTyped[float64](physiology.StateEnergyKcal)
+		require.NoError(t, err)
+		assert.Less(t, energyKcal, physiology.StartingEnergyKcal,
 			"running should burn into the reserve")
-		assert.Greater(t, body.State().Get(physiology.StateCoreTemperature).(float64), physiology.NormalCoreTemperature,
+		coreTemperature, err := body.State().GetTyped[float64](physiology.StateCoreTemperature)
+		require.NoError(t, err)
+		assert.Greater(t, coreTemperature, physiology.NormalCoreTemperature,
 			"running should raise core temperature")
 	})
 }
@@ -175,7 +188,8 @@ func Test_HardExertionDoesNotCookTheBody(t *testing.T) {
 	// body to 43 C during a twenty-minute run, and drove sweat to 8 L an hour --
 	// both of which looked plausible tick by tick and only showed up on screen.
 	simtest.RunFor(sim, 20*time.Minute, func() {
-		temperature := body.State().Get(physiology.StateCoreTemperature).(float64)
+		temperature, err := body.State().GetTyped[float64](physiology.StateCoreTemperature)
+		require.NoError(t, err)
 		assert.Greater(t, temperature, physiology.NormalCoreTemperature,
 			"hard exercise should warm the body")
 		assert.Less(t, temperature, 40.0,
@@ -197,14 +211,20 @@ func Test_RestingBodyStaysNearNormal(t *testing.T) {
 	// Left alone the body should drift slowly, not run away. This is the guard
 	// against a rate constant being wrong by orders of magnitude.
 	simtest.RunFor(sim, 3*time.Minute, func() {
+		coreTemperature, err := body.State().GetTyped[float64](physiology.StateCoreTemperature)
+		require.NoError(t, err)
 		assert.InDelta(t, physiology.NormalCoreTemperature,
-			body.State().Get(physiology.StateCoreTemperature).(float64), 0.2,
+			coreTemperature, 0.2,
 			"a resting body should hold its temperature")
+		glycemia, err := body.State().GetTyped[float64](physiology.StateGlycemia)
+		require.NoError(t, err)
 		assert.InDelta(t, physiology.NormalGlycemia,
-			body.State().Get(physiology.StateGlycemia).(float64), 15.0,
+			glycemia, 15.0,
 			"a resting body should hold its blood glucose")
 
-		hydrationPct := body.State().Get(physiology.StateHydrationMl).(float64) / physiology.TotalBodyWaterMl * 100
+		hydrationMl, err := body.State().GetTyped[float64](physiology.StateHydrationMl)
+		require.NoError(t, err)
+		hydrationPct := hydrationMl / physiology.TotalBodyWaterMl * 100
 		assert.Greater(t, hydrationPct, 99.0, "a few minutes of rest should not dehydrate anyone")
 	})
 }
@@ -215,7 +235,9 @@ func Test_BladderFillsAndVoids(t *testing.T) {
 	kidney := bodyComponent(t, sim, "organ:kidney")
 
 	simtest.RunFor(sim, 3*time.Minute, func() {
-		assert.Greater(t, kidney.State().Get(organ.StateBladderMl).(float64), 0.0,
+		bladderMl, err := kidney.State().GetTyped[float64](organ.StateBladderMl)
+		require.NoError(t, err)
+		assert.Greater(t, bladderMl, 0.0,
 			"the kidneys should have produced urine")
 	})
 
@@ -225,7 +247,9 @@ func Test_BladderFillsAndVoids(t *testing.T) {
 	kidney = bodyComponent(t, sim, "organ:kidney")
 
 	simtest.RunFor(sim, 3*time.Minute, func() {
-		assert.Less(t, kidney.State().Get(organ.StateBladderMl).(float64), 10.0,
+		bladderMl, err := kidney.State().GetTyped[float64](organ.StateBladderMl)
+		require.NoError(t, err)
+		assert.Less(t, bladderMl, 10.0,
 			"urinating should have emptied the bladder")
 	})
 }

@@ -36,8 +36,14 @@ func newWatchdog(name string) (*component.Component, error) {
 			state.Set(stateKeyObservedIdleCycles, 0)
 		}),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
-			ctlStates := this.State().Get(stateKeyControllerStates).(controller.StateMap)
-			idleCycleCount := this.State().Get(stateKeyObservedIdleCycles).(int)
+			ctlStates, err := this.State().GetTyped[controller.StateMap](stateKeyControllerStates)
+			if err != nil {
+				return err
+			}
+			idleCycleCount, err := this.State().GetTyped[int](stateKeyObservedIdleCycles)
+			if err != nil {
+				return err
+			}
 
 			if this.InputByName(common.PortControllerState).HasSignals() {
 

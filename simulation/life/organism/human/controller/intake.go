@@ -73,7 +73,10 @@ func GetIntake() (*component.Component, error) {
 
 // acceptIntakeCommands starts a metered process for each arriving command.
 func acceptIntakeCommands(_ context.Context, this *component.Component) error {
-	processes := this.State().Get(StateProcesses).(*simtime.ProcessSet)
+	processes, err := this.State().GetTyped[*simtime.ProcessSet](StateProcesses)
+	if err != nil {
+		return err
+	}
 
 	return command.ForEach(this, sim.ControlPort, func(name string, args *meta.Meta) error {
 		switch command.Verb(name) {
@@ -113,7 +116,11 @@ func meterIntake(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("intake controller tick: %w", err)
 	}
 
-	delivered := this.State().Get(StateProcesses).(*simtime.ProcessSet).Advance(dt)
+	processes, err := this.State().GetTyped[*simtime.ProcessSet](StateProcesses)
+	if err != nil {
+		return err
+	}
+	delivered := processes.Advance(dt)
 	if len(delivered) == 0 {
 		return nil
 	}

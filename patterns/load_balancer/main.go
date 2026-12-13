@@ -153,8 +153,11 @@ func getLoadBalancer(name string, workers []*component.Component) (*component.Co
 			ingressPort := this.InputByName(portIn)
 			egressPort := this.OutputByName(portOut)
 
-			lastWorkerIndex := this.State().GetOrDefault("last_worker_index", 0).(int)
-			workersNum := this.State().Get("workers_number").(int)
+			lastWorkerIndex, _ := this.State().GetTyped[int]("last_worker_index") // 0 before the first activation
+			workersNum, err := this.State().GetTyped[int]("workers_number")
+			if err != nil {
+				return err
+			}
 
 			for sig := range ingressPort.Signals().All() {
 				lastWorkerIndex %= workersNum

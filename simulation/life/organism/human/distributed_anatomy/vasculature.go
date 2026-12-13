@@ -215,7 +215,10 @@ func circulate(_ context.Context, this *component.Component) error {
 	if in := this.InputByName("autonomic_tone"); in.HasSignals() {
 		if target, err := autonomic.Bias(in.Signals().First(), autonomic.Vascular); err == nil {
 			// Vessels follow the order they are given, they do not snap to it.
-			dt := this.State().Get(stateVascDt).(float64)
+			dt, err := this.State().GetTyped[float64](stateVascDt)
+			if err != nil {
+				return err
+			}
 			this.State().Update(stateVascularTone, func(current any) any {
 				return mathx.DecayToward(current.(float64), target, dt, vascularToneHalfLifeSec)
 			})
@@ -234,16 +237,30 @@ func circulate(_ context.Context, this *component.Component) error {
 		}
 	}
 
-	recomputeCirculation(this)
+	if err := recomputeCirculation(this); err != nil {
+		return err
+	}
 	return nil
 }
 
 // recomputeCirculation works out what the circulation is now achieving.
-func recomputeCirculation(this *component.Component) {
-	volume := this.State().Get(stateBloodVolume).(float64)
-	rate := this.State().Get(stateHeartRate).(float64)
-	tone := this.State().Get(stateVascularTone).(float64)
-	exertion := this.State().Get(stateExertion).(float64)
+func recomputeCirculation(this *component.Component) error {
+	volume, err := this.State().GetTyped[float64](stateBloodVolume)
+	if err != nil {
+		return err
+	}
+	rate, err := this.State().GetTyped[float64](stateHeartRate)
+	if err != nil {
+		return err
+	}
+	tone, err := this.State().GetTyped[float64](stateVascularTone)
+	if err != nil {
+		return err
+	}
+	exertion, err := this.State().GetTyped[float64](stateExertion)
+	if err != nil {
+		return err
+	}
 	adrenaline := receptor.Level(this, bloodstream.HormoneAdrenaline)
 
 	strokeVolume := StrokeVolumeAt(volume, adrenaline)
@@ -257,6 +274,7 @@ func recomputeCirculation(this *component.Component) {
 	this.State().Set(stateCardiacOutput, cardiacOutput)
 	this.State().Set(stateSVR, svr)
 	this.State().Set(stateMAP, cardiacOutput*svr+CentralVenousPressure)
+	return nil
 }
 
 // StrokeVolumeAt returns how much the heart ejects per beat: what preload has
@@ -303,14 +321,23 @@ func ResistanceAt(tone float64) float64 {
 }
 
 func publishCirculation(this *component.Component) error {
-	get := func(key string) float64 { return this.State().Get(key).(float64) }
+	var missing error
+	get := func(key string) float64 {
+		v, err := this.State().GetTyped[float64](key)
+		missing = errors.Join(missing, err)
+		return v
+	}
+	mapV, cardiacOutput, svr, strokeVolume := get(stateMAP), get(stateCardiacOutput), get(stateSVR), get(stateStrokeVolume)
+	if missing != nil {
+		return missing
+	}
 
 	return errors.Join(
 		this.OutputByName("map").PutSignals(
-			signal.New(get(stateMAP)).WithMeta("category", "circulation"),
+			signal.New(mapV).WithMeta("category", "circulation"),
 		),
-		this.OutputByName("cardiac_output").PutPayloads(get(stateCardiacOutput)),
-		this.OutputByName("svr").PutPayloads(get(stateSVR)),
-		this.OutputByName("stroke_volume").PutPayloads(get(stateStrokeVolume)),
+		this.OutputByName("cardiac_output").PutPayloads(cardiacOutput),
+		this.OutputByName("svr").PutPayloads(svr),
+		this.OutputByName("stroke_volume").PutPayloads(strokeVolume),
 	)
 }

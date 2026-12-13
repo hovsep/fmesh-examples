@@ -174,8 +174,13 @@ func handleControlSignals(ctx context.Context, this *component.Component) error 
 		}).All() {
 		switch ctlSig.Meta().ValueOrDefault("cmd", "") {
 		case "change_temperature":
-			setShade(this, this.State().Get(StateShadeTemperature).(float64)+
-				ctlSig.Float64OrDefault(0.0))
+			shadeTemperature, err := this.State().GetTyped[float64](StateShadeTemperature)
+			if err != nil {
+				return err
+			}
+			if err := setShade(this, shadeTemperature+ctlSig.Float64OrDefault(0.0)); err != nil {
+				return err
+			}
 		case cmdSetAltitude:
 			metres := ctlSig.Float64OrDefault(0.0)
 			this.State().Set(StateAltitude, metres)
@@ -223,7 +228,9 @@ func handleControlSignals(ctx context.Context, this *component.Component) error 
 			this.State().Set(StatePressure, p.pressure)
 			this.State().Set(StateOxygenPct, p.oxygenPct)
 			this.State().Set(StateSunUVI, 0.0)
-			setShade(this, p.temperature)
+			if err := setShade(this, p.temperature); err != nil {
+				return err
+			}
 			this.State().Set("humidity", p.humidity)
 			this.Logger().InfoContext(ctx, "preset applied",
 				"preset", name, "pressure_mmhg", p.pressure, "oxygen_pct", p.oxygenPct, "temperature_c", p.temperature)
@@ -234,7 +241,9 @@ func handleControlSignals(ctx context.Context, this *component.Component) error 
 		case "set_temperature":
 			shade := ctlSig.Float64OrDefault(0.0)
 			this.Logger().InfoContext(ctx, "shade temperature changed, the sun adds to it", "temperature_c", shade)
-			setShade(this, shade)
+			if err := setShade(this, shade); err != nil {
+				return err
+			}
 		default:
 			this.Logger().WarnContext(ctx, "unknown command", "cmd", ctlSig.Meta().ValueOrDefault("cmd", ""))
 		}
@@ -281,9 +290,14 @@ const (
 // now. Relaxing into it instead would make "make it cold" mean "make it cold in
 // about ten minutes", which is not what anyone typing it wants -- and it is why
 // three minutes in a freezer stopped injuring anybody.
-func setShade(this *component.Component, shade float64) {
+func setShade(this *component.Component, shade float64) error {
 	this.State().Set(StateShadeTemperature, shade)
-	this.State().Set("temperature", shade+solarAirWarmingPerUVI*this.State().Get(StateSunUVI).(float64))
+	sunUvi, err := this.State().GetTyped[float64](StateSunUVI)
+	if err != nil {
+		return err
+	}
+	this.State().Set("temperature", shade+solarAirWarmingPerUVI*sunUvi)
+	return nil
 }
 
 // warmInTheSun moves the air toward the temperature the current sunlight would
@@ -310,8 +324,14 @@ func warmInTheSun(_ context.Context, this *component.Component) error {
 
 	expireMixins(this, dt)
 
-	uvi := this.State().Get(StateSunUVI).(float64)
-	shade := this.State().Get(StateShadeTemperature).(float64)
+	uvi, err := this.State().GetTyped[float64](StateSunUVI)
+	if err != nil {
+		return err
+	}
+	shade, err := this.State().GetTyped[float64](StateShadeTemperature)
+	if err != nil {
+		return err
+	}
 	target := shade + solarAirWarmingPerUVI*uvi
 
 	this.State().Update("temperature", func(current any) any {
@@ -337,14 +357,18 @@ func expireMixins(this *component.Component, dt float64) {
 }
 
 // inTheAir totals what the active mixins are currently contributing.
-func inTheAir(this *component.Component) mixin {
+func inTheAir(this *component.Component) (mixin, error) {
 	var total mixin
-	for name := range this.State().Get(StateMixins).(map[string]float64) {
+	active, err := this.State().GetTyped[map[string]float64](StateMixins)
+	if err != nil {
+		return total, err
+	}
+	for name := range active {
 		m := mixins[name]
 		total.coPpm += m.coPpm
 		total.pollution += m.pollution
 	}
-	return total
+	return total, nil
 }
 
 func emitEnvironmentalGas(_ context.Context, this *component.Component) error {
@@ -357,30 +381,52 @@ func emitEnvironmentalGas(_ context.Context, this *component.Component) error {
 		return nil
 	}
 
-	oxygen := this.State().Get(StateOxygenPct).(float64)
+	oxygen, err := this.State().GetTyped[float64](StateOxygenPct)
+	if err != nil {
+		return err
+	}
 
 	// Whatever is not oxygen is nitrogen, with the traces kept if there is room
 	// for them. Real enriched mixtures use helium in the deep ones, for reasons
 	// -- narcosis, density, the work of breathing -- this body has no way to
 	// feel, so pretending otherwise would be decoration.
-	added := inTheAir(this)
+	added, err := inTheAir(this)
+	if err != nil {
+		return err
+	}
 
 	remaining := 100.0 - oxygen
 	argon := min(argonFraction, remaining)
 	pollution := min(pollutionFraction+added.pollution, remaining-argon)
 	nitrogen := remaining - argon - pollution
 
+	temperature, err := this.State().GetTyped[float64]("temperature")
+	if err != nil {
+		return err
+	}
+	humidity, err := this.State().GetTyped[float64]("humidity")
+	if err != nil {
+		return err
+	}
 	air, err := atmosphere.Pack(nitrogen, oxygen, argon, pollution,
-		this.State().Get("temperature").(float64), this.State().Get("humidity").(float64))
+		temperature, humidity)
 	if err != nil {
 		return fmt.Errorf("emit environmental gas: %w", err)
 	}
 
 	// Altitude changes the pressure and nothing else. The air on a mountain is
 	// still 21% oxygen; there is simply less of it, and every consequence of
+	pressure, err := this.State().GetTyped[float64](StatePressure)
+	if err != nil {
+		return err
+	}
+	cOppm, err := this.State().GetTyped[float64](StateCOppm)
+	if err != nil {
+		return err
+	}
 	// being up there follows from that one number falling.
 	return this.OutputByName("environmental_gas").PutSignals(
 		atmosphere.WithCarbonMonoxide(
-			atmosphere.WithPressure(air, this.State().Get(StatePressure).(float64)),
-			this.State().Get(StateCOppm).(float64)+added.coPpm))
+			atmosphere.WithPressure(air, pressure),
+			cOppm+added.coPpm))
 }

@@ -38,7 +38,8 @@ func TestGradientsMatchFiniteDifferences(t *testing.T) {
 		minus[name] -= h
 		numeric := (lossOf(plus) - lossOf(minus)) / (2 * h)
 
-		got := fm.ComponentByName(name).State().Get("grad").(float64)
+		got, err := fm.ComponentByName(name).State().GetTyped[float64]("grad")
+		require.NoError(t, err)
 		assert.InDelta(t, numeric, got, 1e-8, "d loss / d %s", name)
 	}
 }
@@ -54,7 +55,8 @@ func TestLearnsXOR(t *testing.T) {
 	}
 	assert.Less(t, loss, 0.001)
 
-	pred := fm.ComponentByName("loss").State().Get("pred").([]float64)
+	pred, err := fm.ComponentByName("loss").State().GetTyped[[]float64]("pred")
+	require.NoError(t, err)
 	for i := range y {
 		assert.InDelta(t, y[i], pred[i], 0.1, "case %d", i)
 	}

@@ -369,7 +369,8 @@ func TestReference_FastingBloodSugarIsAnEquilibrium(t *testing.T) {
 	liver := organComp(t, sim, "organ:liver")
 
 	simtest.RunFor(sim, 4*time.Minute, func() {
-		glucose := body.State().Get(physiology.StateGlycemia).(float64)
+		glucose, err := body.State().GetTyped[float64](physiology.StateGlycemia)
+		require.NoError(t, err)
 		assert.InDelta(t, physiology.NormalGlycemia, glucose, 0.5,
 			"a resting, fasting body should hold its blood sugar at the fasting level")
 

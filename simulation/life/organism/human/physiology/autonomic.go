@@ -219,7 +219,7 @@ func GetAutonomicCoordination() (*component.Component, error) {
 			// The collapse is a state, so it is reported on the two edges rather
 			// than for every cycle it lasts.
 			collapsed := neuralDrive <= criticalNeuralDrive
-			if was, _ := this.State().Get(stateCollapsed).(bool); collapsed != was {
+			if was, _ := this.State().GetTyped[bool](stateCollapsed); collapsed != was {
 				this.State().Set(stateCollapsed, collapsed)
 				if collapsed {
 					this.Logger().WarnContext(ctx, "neural drive has collapsed, the body is no longer being driven", "neural_drive", neuralDrive)
@@ -231,11 +231,11 @@ func GetAutonomicCoordination() (*component.Component, error) {
 				return this.OutputByName("autonomic_tone").PutSignals(collapseTone())
 			}
 
-			pressure, _ := this.State().Get(stateLastMAP).(float64)
-			paCO2, _ := this.State().Get(stateLastPaCO2).(float64)
-			paO2, _ := this.State().Get(stateLastPaO2).(float64)
-			exertion, _ := this.State().Get(stateLastExertion).(float64)
-			arousal, _ := this.State().Get(stateLastArousal).(float64)
+			pressure, _ := this.State().GetTyped[float64](stateLastMAP)
+			paCO2, _ := this.State().GetTyped[float64](stateLastPaCO2)
+			paO2, _ := this.State().GetTyped[float64](stateLastPaO2)
+			exertion, _ := this.State().GetTyped[float64](stateLastExertion)
+			arousal, _ := this.State().GetTyped[float64](stateLastArousal)
 			return this.OutputByName("autonomic_tone").PutSignals(
 				getAutonomicToneSignal(neuralDrive, pressure, paCO2, paO2,
 					sympatheticDemand(exertion, arousal)))

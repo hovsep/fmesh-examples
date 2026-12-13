@@ -127,14 +127,22 @@ func (d *Damage) onActivation(ctx context.Context, this *component.Component) er
 		return nil
 	}
 
-	level := mathx.Clamp(this.State().Get(stateLevel).(float64)+insult+aging, 0, CriticalLevel)
+	level, err := this.State().GetTyped[float64](stateLevel)
+	if err != nil {
+		return err
+	}
+	level = mathx.Clamp(level+insult+aging, 0, CriticalLevel)
 	this.State().Set(stateLevel, level)
 
 	if err := this.OutputByName(LevelOutput).PutPayloads(level); err != nil {
 		return err
 	}
 
-	if level >= CriticalLevel && !this.State().Get(stateFailed).(bool) {
+	failed, err := this.State().GetTyped[bool](stateFailed)
+	if err != nil {
+		return err
+	}
+	if level >= CriticalLevel && !failed {
 		this.State().Set(stateFailed, true)
 		return this.OutputByName(d.failureOutput()).PutSignals(
 			signal.New(d.organ+"_failure").WithMeta("organ", d.organ))
@@ -151,7 +159,7 @@ func Inflict(c *component.Component, amount float64) {
 	if c == nil || amount <= 0 {
 		return
 	}
-	level, _ := c.State().Get(stateLevel).(float64)
+	level, _ := c.State().GetTyped[float64](stateLevel)
 	level = mathx.Clamp(level+amount, 0, CriticalLevel)
 	c.State().Set(stateLevel, level)
 	if level >= CriticalLevel {
@@ -164,7 +172,7 @@ func Level(c *component.Component) float64 {
 	if c == nil {
 		return 0
 	}
-	level, _ := c.State().Get(stateLevel).(float64)
+	level, _ := c.State().GetTyped[float64](stateLevel)
 	return level
 }
 
@@ -175,7 +183,7 @@ func Failed(c *component.Component) bool {
 	if c == nil {
 		return false
 	}
-	failed, _ := c.State().Get(stateFailed).(bool)
+	failed, _ := c.State().GetTyped[bool](stateFailed)
 	return failed
 }
 

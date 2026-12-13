@@ -8,6 +8,7 @@ import (
 	"github.com/hovsep/fmesh-examples/simulation/life/plugin/damage"
 	"github.com/hovsep/fmesh-examples/simulation/sim/simtest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // Test_ASingleCigaretteTakesMinutes checks the smoke is spanned, not instant:
@@ -24,7 +25,9 @@ func Test_ASingleCigaretteTakesMinutes(t *testing.T) {
 
 	gas := simMesh(sim).ComponentByName("air")
 	active := func() int {
-		return len(gas.State().Get(factor.StateMixins).(map[string]float64))
+		mixins, err := gas.State().GetTyped[map[string]float64](factor.StateMixins)
+		require.NoError(t, err)
+		return len(mixins)
 	}
 
 	simtest.RunFor(sim, time.Minute, func() {

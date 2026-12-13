@@ -160,7 +160,10 @@ func getNode(name string, id int) (*component.Component, error) {
 		component.WithInputs(portIn),
 		component.WithOutputs(portOut),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
-			myId := this.State().Get(stateNodeId).(int)
+			myId, err := this.State().GetTyped[int](stateNodeId)
+			if err != nil {
+				return err
+			}
 			validFrames := make([]CanFrame, 0)
 
 			for sig := range this.InputByName(portIn).Signals().All() {

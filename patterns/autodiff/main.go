@@ -77,7 +77,11 @@ func main() {
 
 	fmt.Println()
 	fmt.Println("  x1 x2 │ XOR │ network")
-	pred := fm.ComponentByName("loss").State().Get("pred").([]float64)
+	pred, err := fm.ComponentByName("loss").State().GetTyped[[]float64]("pred")
+	if err != nil {
+		fmt.Println("No prediction:", err)
+		os.Exit(1)
+	}
 	for i := range y {
 		fmt.Printf("   %v  %v │  %v  │ %.3f\n", x1[i], x2[i], y[i], pred[i])
 	}

@@ -98,8 +98,16 @@ func emitMentalLoad(_ context.Context, this *component.Component) error {
 		return fmt.Errorf("mental controller tick: %w", err)
 	}
 
-	arousal := mathx.DecayToward(this.State().Get(Arousal).(float64), 0, dt, arousalHalfLifeSec)
-	valence := mathx.DecayToward(this.State().Get(Valence).(float64), 0, dt, valenceHalfLifeSec)
+	arousal, err := this.State().GetTyped[float64](Arousal)
+	if err != nil {
+		return err
+	}
+	arousal = mathx.DecayToward(arousal, 0, dt, arousalHalfLifeSec)
+	valence, err := this.State().GetTyped[float64](Valence)
+	if err != nil {
+		return err
+	}
+	valence = mathx.DecayToward(valence, 0, dt, valenceHalfLifeSec)
 	this.State().Set(Arousal, arousal)
 	this.State().Set(Valence, valence)
 

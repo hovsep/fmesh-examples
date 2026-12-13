@@ -79,8 +79,12 @@ func secreteStressHormones(_ context.Context, this *component.Component) error {
 		return nil
 	}
 
+	sympathetic, err := this.State().GetTyped[float64](stateSympathetic)
+	if err != nil {
+		return err
+	}
 	stress := mathx.Clamp(
-		(this.State().Get(stateSympathetic).(float64)-secretionThreshold)/(1-secretionThreshold),
+		(sympathetic-secretionThreshold)/(1-secretionThreshold),
 		0, 1)
 	if stress <= 0 {
 		return nil

@@ -86,13 +86,20 @@ func emitSunlight(ctx context.Context, this *component.Component) error {
 	}
 
 	// A requested hour becomes an offset here, where the elapsed time is known.
-	if pending := this.State().Get(StatePendingHour).(float64); !math.IsNaN(pending) {
+	pending, err := this.State().GetTyped[float64](StatePendingHour)
+	if err != nil {
+		return err
+	}
+	if !math.IsNaN(pending) {
 		this.State().Set(StateHourOffset, pending-math.Mod(simDuration.Hours(), 24))
 		this.State().Set(StatePendingHour, math.NaN())
 		this.Logger().InfoContext(ctx, "time of day changed", "hour", pending)
 	}
 
-	offset := this.State().Get(StateHourOffset).(float64)
+	offset, err := this.State().GetTyped[float64](StateHourOffset)
+	if err != nil {
+		return err
+	}
 	uvi, lux := daylight(simDuration, offset)
 	if err := this.OutputByName("uvi").PutPayloads(uvi); err != nil {
 		return err

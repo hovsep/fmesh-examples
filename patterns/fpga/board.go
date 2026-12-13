@@ -146,7 +146,8 @@ func Tick(fm *fmesh.FMesh, inputs map[string]bool) error {
 
 // Read returns the value on an output pin.
 func Read(fm *fmesh.FMesh, name string) bool {
-	return fm.ComponentByName(outPin(name)).State().GetOrDefault(stateVal, false).(bool)
+	v, _ := fm.ComponentByName(outPin(name)).State().GetTyped[bool](stateVal)
+	return v
 }
 
 func newClock() (*component.Component, error) {
@@ -175,7 +176,11 @@ func newInputPin(name string) (*component.Component, error) {
 			if !this.InputByName(portClk).HasSignals() {
 				return nil
 			}
-			return this.OutputByName(portOut).PutSignals(signal.New(this.State().Get(stateVal).(bool)))
+			val, err := this.State().GetTyped[bool](stateVal)
+			if err != nil {
+				return err
+			}
+			return this.OutputByName(portOut).PutSignals(signal.New(val))
 		}),
 	)
 }
@@ -233,7 +238,10 @@ func newCell(name string, c Cell) (*component.Component, error) {
 		}),
 		component.WithActivationFunc(func(ctx context.Context, this *component.Component) error {
 			if c.Registered && this.InputByName(portClk).HasSignals() {
-				q := this.State().Get(stateNext).(bool)
+				q, err := this.State().GetTyped[bool](stateNext)
+				if err != nil {
+					return err
+				}
 				this.State().Set(stateQ, q)
 				return this.OutputByName(portOut).PutSignals(signal.New(q))
 			}

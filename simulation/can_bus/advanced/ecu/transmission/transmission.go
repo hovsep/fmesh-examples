@@ -81,7 +81,10 @@ func NewNode() (*can.Node, error) {
 }
 
 func getFluidTemperature(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	state := mcu.State().Get(tcmStateKeyParams).(microcontroller.ParamsState)
+	state, err := mcu.State().GetTyped[microcontroller.ParamsState](tcmStateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	temp := state[tcmPIDFluidTemp].(byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseShowCurrentData,
@@ -91,7 +94,10 @@ func getFluidTemperature(mode microcontroller.AddressingMode, req *microcontroll
 }
 
 func getGearPosition(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	state := mcu.State().Get(tcmStateKeyParams).(microcontroller.ParamsState)
+	state, err := mcu.State().GetTyped[microcontroller.ParamsState](tcmStateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	pos := state[tcmPIDGearPosition].(byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseShowCurrentData,
@@ -101,7 +107,10 @@ func getGearPosition(mode microcontroller.AddressingMode, req *microcontroller.I
 }
 
 func getDTCs(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	dtcs := mcu.State().Get(tcmStateKeyDTCs).([]microcontroller.DTC)
+	dtcs, err := mcu.State().GetTyped[[]microcontroller.DTC](tcmStateKeyDTCs)
+	if err != nil {
+		return nil, err
+	}
 
 	var data []byte
 	for _, dtc := range dtcs {
@@ -115,7 +124,10 @@ func getDTCs(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMess
 }
 
 func getVIN(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	state := mcu.State().Get(tcmStateKeyParams).(microcontroller.ParamsState)
+	state, err := mcu.State().GetTyped[microcontroller.ParamsState](tcmStateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	vin := state[tcmPIDVIN].([]byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseVehicleInformation,
@@ -125,7 +137,10 @@ func getVIN(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessa
 }
 
 func getCalibrationID(mode microcontroller.AddressingMode, req *microcontroller.ISOTPMessage, mcu *component.Component) (*microcontroller.ISOTPMessage, error) {
-	state := mcu.State().Get(tcmStateKeyParams).(microcontroller.ParamsState)
+	state, err := mcu.State().GetTyped[microcontroller.ParamsState](tcmStateKeyParams)
+	if err != nil {
+		return nil, err
+	}
 	id := state[tcmPIDCalibrationID].([]byte)
 	return &microcontroller.ISOTPMessage{
 		ServiceID: microcontroller.ResponseVehicleInformation,

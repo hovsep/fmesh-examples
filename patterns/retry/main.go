@@ -66,10 +66,13 @@ func fetch(fm *fmesh.FMesh, name string) (string, int, error) {
 		return "", 0, fmt.Errorf("put name: %w", err)
 	}
 
-	_, err := fm.Run(context.Background())
-	attempts := fetcher.State().Get(stateAttempts).(int)
+	_, runErr := fm.Run(context.Background())
+	attempts, err := fetcher.State().GetTyped[int](stateAttempts)
 	if err != nil {
-		return "", attempts, err
+		return "", 0, errors.Join(runErr, err)
+	}
+	if runErr != nil {
+		return "", attempts, runErr
 	}
 	return fetcher.OutputByName(portBody).Signals().FirstPayloadOrDefault(""), attempts, nil
 }
