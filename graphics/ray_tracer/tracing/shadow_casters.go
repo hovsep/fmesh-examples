@@ -18,7 +18,9 @@ func GetShadowCasters() []*component.Component {
 			component.WithInputs(common.PortIn, common.PortGeometryIn, common.PortLightIn),
 			component.WithOutputs(common.PortOut),
 			component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-				adoptGeometry(this)
+				if err := adoptGeometry(this); err != nil {
+					return err
+				}
 				adoptLight(this)
 				geometry, light := geometryFromState(this), lightFromState(this)
 

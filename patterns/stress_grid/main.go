@@ -119,8 +119,12 @@ func newCell(name string, rounds int) (*component.Component, error) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			sum, count := 0.0, 0
 			for p := range this.Inputs().All() {
-				for v := range p.Signals().Payloads() {
-					sum += v.(float64)
+				for sig := range p.Signals().All() {
+					v, err := sig.As[float64]()
+					if err != nil {
+						return err
+					}
+					sum += v
 					count++
 				}
 			}

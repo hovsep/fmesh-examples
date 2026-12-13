@@ -28,9 +28,13 @@ func GetShaders() []*component.Component {
 
 				for sig := range this.InputByName(common.PortIn).Signals().All() {
 					bounce := common.ScalarInt(sig, common.ScalarBounce)
-					contribs, secondaries := render.Shade(light, sig.Payload().([]render.HitResult), bounce)
+					hits, err := sig.As[[]render.HitResult]()
+					if err != nil {
+						return err
+					}
+					contribs, secondaries := render.Shade(light, hits, bounce)
 
-					err := this.OutputByName(common.PortContribsOut).PutSignals(
+					err = this.OutputByName(common.PortContribsOut).PutSignals(
 						sig.MapPayload(func(any) any { return contribs }))
 					if err != nil {
 						return err

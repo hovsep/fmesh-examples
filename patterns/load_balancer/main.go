@@ -67,7 +67,12 @@ func main() {
 
 		fmt.Println("Responses:")
 		for sig := range results.All() {
-			fmt.Println(sig.Payload().(string))
+			response, err := sig.As[string]()
+			if err != nil {
+				fmt.Println("unexpected response:", err)
+				os.Exit(1)
+			}
+			fmt.Println(response)
 		}
 	}
 
@@ -109,7 +114,10 @@ func getWorkers(namePrefix string, number int) ([]*component.Component, error) {
 			component.WithOutputs(portOut),
 			component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 				for sig := range this.InputByName(portIn).Signals().All() {
-					request := sig.Payload().(string)
+					request, err := sig.As[string]()
+					if err != nil {
+						return err
+					}
 					response := fmt.Sprintf("Request: %s processed by %s", request, this.Name())
 					if err := this.OutputByName(portOut).PutSignals(signal.New(response)); err != nil {
 						return err

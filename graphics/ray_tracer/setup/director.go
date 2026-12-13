@@ -18,7 +18,10 @@ func GetDirector() *component.Component {
 		component.WithIndexedOutputs(common.PortTileOut, 0, common.NumChains-1),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
-				cam := sig.Payload().(render.Camera)
+				cam, err := sig.As[render.Camera]()
+				if err != nil {
+					return err
+				}
 
 				rowsPerTile := common.FrameHeight / common.NumChains
 				for i := range common.NumChains {

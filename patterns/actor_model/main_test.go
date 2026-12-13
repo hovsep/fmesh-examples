@@ -35,7 +35,9 @@ func TestScenario(t *testing.T) {
 	failed := []string{}
 	for _, m := range out {
 		if m.Meta().ValueOrDefault(metaType, "") == "transfer failed" {
-			failed = append(failed, m.Payload().(string))
+			body, err := m.As[string]()
+			require.NoError(t, err)
+			failed = append(failed, body)
 		}
 	}
 	assert.ElementsMatch(t, []string{

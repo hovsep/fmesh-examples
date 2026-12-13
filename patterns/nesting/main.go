@@ -46,7 +46,11 @@ func main() {
 	}
 
 	for sig := range outerMesh.Components().ByName("factorizer").OutputByName("out").Signals().All() {
-		result := sig.Payload().(factorizedNumber)
+		result, err := sig.As[factorizedNumber]()
+		if err != nil {
+			fmt.Println("unexpected result:", err)
+			os.Exit(1)
+		}
 		fmt.Printf("Factors of number %d : %v \n", result.Num, result.Factors)
 	}
 }
@@ -73,8 +77,12 @@ func getMesh() (*fmesh.FMesh, error) {
 			// would loop forever on 0
 			isValid := func(num int) bool { return num > 1 && num < 1000 }
 			for sig := range this.InputByName("in").Signals().All() {
+				num, err := sig.As[int]()
+				if err != nil {
+					return err
+				}
 				target := this.OutputByName("log")
-				if isValid(sig.Payload().(int)) {
+				if isValid(num) {
 					target = this.OutputByName("out")
 				}
 				if err := target.PutSignals(sig); err != nil {
@@ -121,7 +129,10 @@ func getMesh() (*fmesh.FMesh, error) {
 					return fmt.Errorf("inner mesh failed: %w", err)
 				}
 				factors := slices.Collect(factorization.Components().ByName("results").OutputByName("factors").Signals().Payloads())
-				number := sig.Payload().(int)
+				number, err := sig.As[int]()
+				if err != nil {
+					return err
+				}
 				err = this.OutputByName("out").PutSignals(signal.New(factorizedNumber{
 					Num:     number,
 					Factors: factors,
@@ -179,7 +190,10 @@ func getPrimeFactorizationMesh() (*fmesh.FMesh, error) {
 		component.WithInputs("in"),
 		component.WithOutputs("out", "factor"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			number := this.InputByName("in").Signals().FirstPayloadOrNil().(int)
+			number, err := this.InputByName("in").Signals().FirstAs[int]()
+			if err != nil {
+				return err
+			}
 			for number%2 == 0 {
 				if err := this.OutputByName("factor").PutSignals(signal.New(2)); err != nil {
 					return err
@@ -198,7 +212,10 @@ func getPrimeFactorizationMesh() (*fmesh.FMesh, error) {
 		component.WithInputs("in"),
 		component.WithOutputs("out", "factor"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			number := this.InputByName("in").Signals().FirstPayloadOrNil().(int)
+			number, err := this.InputByName("in").Signals().FirstAs[int]()
+			if err != nil {
+				return err
+			}
 			divisor := 3
 			for number > 1 && divisor*divisor <= number {
 				for number%divisor == 0 {
@@ -221,7 +238,10 @@ func getPrimeFactorizationMesh() (*fmesh.FMesh, error) {
 		component.WithInputs("in"),
 		component.WithOutputs("factor"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			number := this.InputByName("in").Signals().FirstPayloadOrNil().(int)
+			number, err := this.InputByName("in").Signals().FirstAs[int]()
+			if err != nil {
+				return err
+			}
 			if number > 1 {
 				return this.OutputByName("factor").PutSignals(signal.New(number))
 			}

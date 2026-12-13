@@ -32,9 +32,9 @@ type LogicDescriptor struct {
 func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 	af := func(ctx context.Context, this *component.Component) error {
 		for sig := range this.InputByName(common.PortCANRx).Signals().All() {
-			frame, ok := sig.Payload().(*codec.Frame)
-			if !ok {
-				return errors.New("failed to cast payload to CAN frame")
+			frame, err := sig.As[*codec.Frame]()
+			if err != nil {
+				return fmt.Errorf("CAN frame: %w", err)
 			}
 
 			isoReq, err := NewISOTPMessage().FromCANFrame(frame)

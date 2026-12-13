@@ -42,7 +42,10 @@ func newWatchdog(name string) (*component.Component, error) {
 			if this.InputByName(common.PortControllerState).HasSignals() {
 
 				for sig := range this.InputByName(common.PortControllerState).Signals().All() {
-					ctlStateMap := sig.Payload().(controller.StateMap)
+					ctlStateMap, err := sig.As[controller.StateMap]()
+					if err != nil {
+						return err
+					}
 					ctlStates = ctlStates.MergeFrom(ctlStateMap)
 				}
 

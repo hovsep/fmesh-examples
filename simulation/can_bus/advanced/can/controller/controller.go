@@ -80,8 +80,11 @@ func handleIncomingFrames(ctx context.Context, this *component.Component) error 
 	}()
 
 	for sig := range this.InputByName(common.PortCANTx).Signals().All() {
-		frame, ok := sig.Payload().(*codec.Frame)
-		if !ok || !frame.IsValid() {
+		frame, err := sig.As[*codec.Frame]()
+		if err != nil {
+			return fmt.Errorf("received corrupted frame: %w", err)
+		}
+		if !frame.IsValid() {
 			return errors.New("received corrupted frame")
 		}
 
@@ -106,9 +109,7 @@ func getCurrentBit(this *component.Component) (codec.Bit, error) {
 	if this.InputByName(common.PortCANRx).Signals().Len() > 1 {
 		return codec.ProtocolRecessiveBit, errors.New("received more than one bit")
 	}
-	currentBit := this.InputByName(common.PortCANRx).Signals().FirstPayloadOrNil().(codec.Bit)
-
-	return currentBit, nil
+	return this.InputByName(common.PortCANRx).Signals().FirstAs[codec.Bit]()
 }
 
 func runStateMachine(this *component.Component, currentBit codec.Bit) error {

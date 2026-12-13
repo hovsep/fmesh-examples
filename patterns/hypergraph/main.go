@@ -240,8 +240,12 @@ func newSubstance(formula, name string, hg *Hypergraph) (*component.Component, e
 				return nil // made again by another reaction: nothing new to tell
 			}
 			var by []string
-			for p := range this.InputByName(portMade).Signals().Payloads() {
-				by = append(by, p.(string))
+			for sig := range this.InputByName(portMade).Signals().All() {
+				reaction, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
+				by = append(by, reaction)
 			}
 			this.State().Set("madeBy", inFileOrder(hg, by))
 			return this.OutputByName(portPresent).PutSignals(signal.New(formula))
@@ -266,8 +270,12 @@ func newReaction(r Reaction) (*component.Component, error) {
 			if err != nil {
 				return err
 			}
-			for p := range this.InputByName(portReactants).Signals().Payloads() {
-				have[p.(string)] = true
+			for sig := range this.InputByName(portReactants).Signals().All() {
+				substance, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
+				have[substance] = true
 			}
 			if fired, _ := this.State().GetTyped[bool]("fired"); fired {
 				return nil

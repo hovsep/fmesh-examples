@@ -24,7 +24,11 @@ func GetAssembler() *component.Component {
 			// each tile knows its own place in the frame
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
 				frame = common.ScalarInt(sig, common.ScalarFrame)
-				copy(img.Pix[common.ScalarInt(sig, common.ScalarYFrom)*img.Stride:], sig.Payload().([]byte))
+				pix, err := sig.As[[]byte]()
+				if err != nil {
+					return err
+				}
+				copy(img.Pix[common.ScalarInt(sig, common.ScalarYFrom)*img.Stride:], pix)
 			}
 
 			err := this.OutputByName(common.PortFrameOut).PutSignals(

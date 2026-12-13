@@ -84,8 +84,8 @@ func TestMatchingAndComposition(t *testing.T) {
 	o := traffic(nil, sigs("a", "bb", "ccc"))
 
 	long := Matching("carry a payload longer than two characters", func(s *signal.Signal) bool {
-		text, ok := s.Payload().(string)
-		return ok && len(text) > 2
+		text, err := s.As[string]()
+		return err == nil && len(text) > 2
 	})
 	assert.NoError(t, long.Verify(o))
 	assert.Error(t, long.Verify(traffic(nil, sigs("a", "bb"))))

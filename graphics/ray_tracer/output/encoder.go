@@ -25,7 +25,11 @@ func GetEncoder() *component.Component {
 			anim := this.State().Get("animation").(*gif.GIF)
 
 			for sig := range this.InputByName(common.PortIn).Signals().All() {
-				anim.Image = append(anim.Image, sig.Payload().(*image.Paletted))
+				frame, err := sig.As[*image.Paletted]()
+				if err != nil {
+					return err
+				}
+				anim.Image = append(anim.Image, frame)
 				anim.Delay = append(anim.Delay, common.GifDelay)
 
 				if common.ScalarInt(sig, common.ScalarFrame) < common.TotalFrames-1 {

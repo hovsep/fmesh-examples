@@ -19,7 +19,10 @@ func GetOrbit() *component.Component {
 		component.WithOutputs(common.PortOut),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			for sig := range this.InputByName(common.PortNextFrame).Signals().All() {
-				frame := sig.Payload().(int)
+				frame, err := sig.As[int]()
+				if err != nil {
+					return err
+				}
 				if frame >= common.TotalFrames {
 					// Animation finished: no output means no further activations,
 					// so the mesh naturally comes to a halt
@@ -27,7 +30,7 @@ func GetOrbit() *component.Component {
 				}
 
 				viewpoint := render.OrbitPosition(frame, common.TotalFrames)
-				err := this.OutputByName(common.PortOut).PutSignals(
+				err = this.OutputByName(common.PortOut).PutSignals(
 					signal.New(viewpoint).WithMeta(common.ScalarFrame, float64(frame)))
 				if err != nil {
 					return err
