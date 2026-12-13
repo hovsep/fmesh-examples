@@ -9,7 +9,7 @@ the system through the `router` (in) and the `outbox` (out) only.
 
 ```
 Run 1: transfers, a freeze and a corrupted message
-  supervisor restarting       bob: panicked: interface conversion: interface {} is string, not int
+  supervisor restarting       bob: component returned an error: deposit: signal payload is string, not int
   teller     transfer done    t1: 30 from alice to bob
   teller     transfer failed  t2: 500 from bob to alice: insufficient funds
   teller     transfer failed  t3: 10 from carol to alice: account frozen

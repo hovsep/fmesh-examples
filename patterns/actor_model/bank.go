@@ -31,9 +31,13 @@ const (
 func newAccount(name string, opening int) (*component.Component, error) {
 	balance := func(a *actor) int { return a.state().Get(stateBalance).(int) }
 	deposit := func(a *actor, msg *signal.Signal) error {
-		// A body that is not an int panics here, on purpose: the demo's
+		// A body that is not an int fails the activation: the demo's
 		// "corrupted message" crashes the actor.
-		a.state().Set(stateBalance, balance(a)+msg.Payload().(int))
+		amount, err := msg.As[int]()
+		if err != nil {
+			return fmt.Errorf("deposit: %w", err)
+		}
+		a.state().Set(stateBalance, balance(a)+amount)
 		return nil
 	}
 	inspect := func(a *actor, msg *signal.Signal) error {
@@ -49,7 +53,10 @@ func newAccount(name string, opening int) (*component.Component, error) {
 		"open": {
 			"deposit": deposit,
 			"withdraw": func(a *actor, msg *signal.Signal) error {
-				amount := msg.Payload().(int)
+				amount, err := msg.As[int]()
+				if err != nil {
+					return fmt.Errorf("withdraw: %w", err)
+				}
 				if amount > balance(a) {
 					return a.reply(msg, "insufficient", balance(a))
 				}
@@ -103,7 +110,10 @@ func newTeller() (*component.Component, error) {
 	return newActor(tellerName, "serving", map[string]map[string]handler{
 		"serving": {
 			"transfer": func(a *actor, msg *signal.Signal) error {
-				t := msg.Payload().(transferOrder)
+				t, err := msg.As[transferOrder]()
+				if err != nil {
+					return fmt.Errorf("transfer: %w", err)
+				}
 				pending(a)[t.ID] = t
 				return a.send(message(t.From, "withdraw", t.Amount).WithMeta(metaReplyTo, tellerName).WithMeta(metaCorr, t.ID))
 			},

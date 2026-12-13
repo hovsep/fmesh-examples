@@ -30,7 +30,7 @@ func TestScenario(t *testing.T) {
 	require.Len(t, out, 4)
 	got := bodies(out)
 	assert.Equal(t, "t1: 30 from alice to bob", got["teller transfer done"])
-	assert.Contains(t, got["supervisor restarting"], "bob: panicked")
+	assert.Contains(t, got["supervisor restarting"], "bob: component returned an error: deposit: signal payload is string, not int")
 
 	failed := []string{}
 	for _, m := range out {
