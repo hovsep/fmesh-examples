@@ -107,7 +107,7 @@ func TestMeshIsTheDiagram(t *testing.T) {
 	assert.Empty(t, outputs("cancelled"))
 
 	// The guarded transition goes through the guard; the others go straight.
-	assert.Equal(t, "pay?", fm.ComponentByName("created").OutputByName("pay").Pipes().First().ParentComponent().Name())
-	assert.Equal(t, "paid", fm.ComponentByName("pay?").OutputByName(portOut).Pipes().First().ParentComponent().Name())
-	assert.Equal(t, "shipped", fm.ComponentByName("paid").OutputByName("ship").Pipes().First().ParentComponent().Name())
+	assert.Equal(t, "pay?", fm.ComponentByName("created").OutputByName("pay").Pipes().First().ComponentName())
+	assert.Equal(t, "paid", fm.ComponentByName("pay?").OutputByName(portOut).Pipes().First().ComponentName())
+	assert.Equal(t, "shipped", fm.ComponentByName("paid").OutputByName("ship").Pipes().First().ComponentName())
 }

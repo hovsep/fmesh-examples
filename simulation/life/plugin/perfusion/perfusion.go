@@ -135,7 +135,7 @@ func (p *Perfusion) Init(c *component.Component) error {
 		return err
 	}
 
-	c.SetupHooks(func(hooks *component.Hooks) {
+	if err := c.SetupHooks(func(hooks *component.Hooks) {
 		// The latch and the draw run after the organ's own function, and only
 		// when it succeeded: the draw writes outputs, which must not be sent for
 		// a failed or waiting activation.
@@ -145,7 +145,9 @@ func (p *Perfusion) Init(c *component.Component) error {
 			}
 			return p.onActivation(ctx, ac.Component)
 		})
-	})
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 

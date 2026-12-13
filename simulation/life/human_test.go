@@ -31,7 +31,7 @@ func Test_HumanLiveness(t *testing.T) {
 				aggState := simMesh(sim).ComponentByName("aggregated_state")
 				require.NotNil(t, aggState)
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sig := aggState.OutputByName("human-Leon::is_alive").Signals().First()
 						if sig == nil {
@@ -45,7 +45,7 @@ func Test_HumanLiveness(t *testing.T) {
 						observedIsAlive = append(observedIsAlive, alive > 0)
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, time.Second, func() {
 					assert.NotEmpty(t, observedIsAlive)
@@ -63,7 +63,7 @@ func Test_HumanLiveness(t *testing.T) {
 				aggState := simMesh(sim).ComponentByName("aggregated_state")
 				require.NotNil(t, aggState)
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sigAct := aggState.OutputByName("human-Leon::heart_cardiac_activation").Signals().First()
 						if sigAct == nil {
@@ -86,7 +86,7 @@ func Test_HumanLiveness(t *testing.T) {
 						observedHeartRate = append(observedHeartRate, vRate)
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, time.Second*10, func() {
 					assert.NotEmpty(t, observedCardiacActivity)
@@ -104,7 +104,7 @@ func Test_HumanLiveness(t *testing.T) {
 				aggState := simMesh(sim).ComponentByName("aggregated_state")
 				require.NotNil(t, aggState)
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sigPressure := aggState.OutputByName("human-Leon::pleural_pressure").Signals().First()
 						if sigPressure == nil {
@@ -127,7 +127,7 @@ func Test_HumanLiveness(t *testing.T) {
 						observedRespiratoryRate = append(observedRespiratoryRate, vRate)
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, time.Second*10, func() {
 					assert.NotEmpty(t, observedPleuralPressure)
@@ -148,7 +148,7 @@ func Test_HumanLiveness(t *testing.T) {
 				aggState := simMesh(sim).ComponentByName("aggregated_state")
 				require.NotNil(t, aggState)
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sigLeft := aggState.OutputByName("human-Leon::lung_left_flow").Signals().First()
 						if sigLeft == nil {
@@ -171,7 +171,7 @@ func Test_HumanLiveness(t *testing.T) {
 						observedRightFlow = append(observedRightFlow, vRight)
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, time.Second*10, func() {
 					assert.NotEmpty(t, observedLeftFlow)
@@ -190,7 +190,7 @@ func Test_HumanLiveness(t *testing.T) {
 				var envP, envTemp, envHum float64
 				var inspN, inspO, inspA, inspP, inspTemp, inspHum float64
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						envSig := aggState.OutputByName("air::environmental_gas").Signals().First()
 						inspSig := aggState.OutputByName("human-Leon::inspired_gas").Signals().First()
@@ -209,7 +209,7 @@ func Test_HumanLiveness(t *testing.T) {
 						}
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, 100*time.Millisecond, func() {
 					// Inspired air should be warmer, cleaner, and more humid than environmental air
@@ -231,7 +231,7 @@ func Test_HumanLiveness(t *testing.T) {
 
 				var observedO2, observedCO2 []float64
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sig := aggState.OutputByName("human-Leon::venous_blood").Signals().First()
 						if sig == nil {
@@ -241,7 +241,7 @@ func Test_HumanLiveness(t *testing.T) {
 						observedCO2 = append(observedCO2, sig.Meta().ValueOrDefault("PaCO2", 0.0))
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, 10*time.Second, func() {
 					require.NotEmpty(t, observedO2, "should collect blood O2 samples")
@@ -309,7 +309,7 @@ func Test_HumanLiveness(t *testing.T) {
 				var left, right int
 				var inspO, inspTemp, inspHum float64
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						leftSig := aggState.OutputByName("human-Leon::lung_left_exhaled_gas").Signals().First()
 						rightSig := aggState.OutputByName("human-Leon::lung_right_exhaled_gas").Signals().First()
@@ -327,7 +327,7 @@ func Test_HumanLiveness(t *testing.T) {
 						}
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, 10*time.Second, func() {
 					assert.Greater(t, left, 0, "should collect left exhaled gas samples")
@@ -369,7 +369,7 @@ func Test_HumanLiveness(t *testing.T) {
 
 				var o2, co2 []float64
 
-				simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+				require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 					hooks.AfterRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 						sig := aggState.OutputByName("human-Leon::venous_blood").Signals().First()
 						if sig == nil {
@@ -379,7 +379,7 @@ func Test_HumanLiveness(t *testing.T) {
 						co2 = append(co2, sig.Meta().ValueOrDefault("PaCO2", 0.0))
 						return nil
 					})
-				})
+				}))
 
 				// Run several breath cycles (one quiet breath ~= 5s) so the steady-state
 				// window below spans multiple breaths.

@@ -8,7 +8,7 @@
 // The mesh is expected to do something on every run, usually because a hook
 // injects a tick signal before it:
 //
-//	fm.SetupHooks(func(hooks *fmesh.Hooks) {
+//	err := fm.SetupHooks(func(hooks *fmesh.Hooks) {
 //		hooks.BeforeRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 //			return mesh.ComponentByName("time").InputByName("ctl").PutSignals(signal.New("tick"))
 //		})

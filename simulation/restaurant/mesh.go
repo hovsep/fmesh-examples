@@ -117,10 +117,12 @@ func buildMesh() (*fmesh.FMesh, error) {
 	// A hook runs code at a moment in the mesh's life. Nobody inside the mesh
 	// can start the clock, so before every run this hook nudges it, and the
 	// minute goes out. That is what makes one run one minute.
-	fm.SetupHooks(func(hooks *fmesh.Hooks) {
+	if err := fm.SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.BeforeRun(func(_ context.Context, _ *fmesh.FMesh) error {
 			return clock.InputByName("advance").PutPayloads(true)
 		})
-	})
+	}); err != nil {
+		return nil, err
+	}
 	return fm, nil
 }

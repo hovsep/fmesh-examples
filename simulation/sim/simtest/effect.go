@@ -218,7 +218,10 @@ func (s *Suite) drive(t *testing.T, setup []command.Line, cmd command.Line, sc S
 	t.Helper()
 
 	sim := s.NewSim(t)
-	trace := Watch(meshOf(sim), s.Observables, s.Sources)
+	trace, err := Watch(meshOf(sim), s.Observables, s.Sources)
+	if err != nil {
+		t.Fatalf("%s: watch the mesh: %v", sc.Name, err)
+	}
 
 	for _, line := range setup {
 		sim.Do(line)

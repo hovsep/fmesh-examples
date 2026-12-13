@@ -74,11 +74,13 @@ func getSimulationMeshIn(environment func() (*component.Component, error), tick 
 	}
 
 	// Generate a tick signal before each run (time step simulation)
-	habitat.FM.SetupHooks(func(hooks *fmesh.Hooks) {
+	if err := habitat.FM.SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.BeforeRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 			return mesh.ComponentByName("time").InputByName("ctl").PutSignals(signal.New("tick"))
 		})
-	})
+	}); err != nil {
+		return nil, fmt.Errorf("SetupHooks: %w", err)
+	}
 
 	// Note the step on the mesh so the engine driving it does not have to be told
 	// separately, and cannot be told something different.
