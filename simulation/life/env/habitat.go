@@ -9,7 +9,7 @@ import (
 	"github.com/hovsep/fmesh"
 	"github.com/hovsep/fmesh-examples/simulation/sim"
 	"github.com/hovsep/fmesh/component"
-	"github.com/hovsep/fmesh/plugin/autowire"
+	"github.com/hovsep/fmesh-hub/plugins/autowire"
 )
 
 const (

@@ -1,6 +1,6 @@
 name: CI
 
-# Catches fmesh / fmesh-export API breaks in the examples. Two jobs, so most
+# Catches fmesh / fmesh-hub API breaks in the examples. Two jobs, so most
 # feedback comes fast while the slow life suite runs alongside.
 on:
   push:
