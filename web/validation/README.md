@@ -40,8 +40,9 @@ is one function in `checks.go` and one line in the `checks` list; `newMesh` give
 and pipes.
 
 The page also shows the trace: which components activated in which cycle, read from the run's
-`RuntimeInfo`. A valid address takes 4 cycles (normalize, parse, all checks, aggregate), a parse
-failure 3.
+`RuntimeInfo`. A valid address takes 4 busy cycles (normalize, parse, all checks, aggregate), a
+parse failure 3. Each run also ends with one idle cycle, in which nothing activates and the mesh
+stops; the trace leaves it out.
 
 ## Files
 
@@ -84,5 +85,5 @@ Size with Go 1.27: `main.wasm` is 5.2 MB raw, 1.4 MB gzipped.
   runs the eight checks "in parallel" in one cycle, one after another on one thread.
 - **No Unicode normalization.** NFC needs `golang.org/x/text`; the demo keeps to the standard
   library and only trims and lowercases.
-- Checked in headless Chromium. CI builds the example with `GOOS=js GOARCH=wasm` and runs the
-  host tests; it does not run the page.
+- CI builds the example with `GOOS=js GOARCH=wasm` and runs the host tests; it does not run the
+  page.

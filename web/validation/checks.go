@@ -104,7 +104,7 @@ func checkDisposable(a address) (Severity, string) {
 	return OK, "not a disposable mail service"
 }
 
-var commonProviders = []string{"gmail.com", "hotmail.com", "icloud.com", "outlook.com", "yahoo.com"}
+var commonProviders = []string{"gmail.com", "hotmail.com", "icloud.com", "outlook.com", "yahoo.com", "ymail.com"}
 
 func checkTypo(a address) (Severity, string) {
 	for _, p := range commonProviders {
@@ -113,7 +113,9 @@ func checkTypo(a address) (Severity, string) {
 		}
 	}
 	for _, p := range commonProviders {
-		if d := distance(a.Domain, p); d > 0 && d <= 2 {
+		// Same length and at most two letters off: catches swapped and mistyped
+		// letters (gmial.com), not other real domains like mail.com.
+		if d := distance(a.Domain, p); len(a.Domain) == len(p) && d > 0 && d <= 2 {
 			return Warning, fmt.Sprintf("did you mean %s?", p)
 		}
 	}

@@ -42,6 +42,7 @@ $("form").addEventListener("submit", async (e) => {
     $("status").className = "invalid";
     $("results").replaceChildren();
     $("result").hidden = false;
+    $("trace-panel").hidden = true;
   }
 });
 
