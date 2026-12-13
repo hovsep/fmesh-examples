@@ -8,6 +8,7 @@
 /basics/string_processing/string_processing
 /graphics/graphviz/graphviz
 /graphics/ray_tracer/ray_tracer
+/patterns/actor_model/actor_model
 /patterns/async_input/async_input
 /patterns/autodiff/autodiff
 /patterns/fibonacci/fibonacci
@@ -18,6 +19,7 @@
 /patterns/retry/retry
 /patterns/rule_engine/rule_engine
 /patterns/state_machine/state_machine
+/patterns/stress_grid/stress_grid
 /patterns/unix_pipes/unix_pipes
 /simulation/can_bus/advanced/advanced
 /simulation/can_bus/basic/basic
