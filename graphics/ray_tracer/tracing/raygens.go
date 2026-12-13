@@ -8,12 +8,12 @@ import (
 	"github.com/hovsep/fmesh/component"
 )
 
-// GetRayGenerators returns the collection of components turning tiles into
+// GetRayGenerators returns the components, one per chain, in chain order, turning tiles into
 // the primary wave of rays (bounce 0). One generator per chain
-func GetRayGenerators() *component.Collection {
-	generators := component.NewCollection()
+func GetRayGenerators() []*component.Component {
+	generators := make([]*component.Component, 0, common.NumChains)
 	for i := range common.NumChains {
-		common.MustOK(generators.Add(common.Must(component.New(common.WorkerName("raygen", i),
+		generators = append(generators, common.Must(component.New(common.WorkerName("raygen", i),
 			component.WithDescription("Generates the primary rays for one tile"),
 			component.WithInputs(common.PortIn),
 			component.WithOutputs(common.PortOut),
@@ -32,7 +32,7 @@ func GetRayGenerators() *component.Collection {
 				}
 				return nil
 			}),
-		))))
+		)))
 	}
 	return generators
 }

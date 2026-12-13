@@ -91,8 +91,6 @@ func getSimulationMeshIn(environment func() (*component.Component, error), tick 
 
 // getHabitat builds the habitat mesh around the given environment.
 func getHabitat(environment func() (*component.Component, error), tick time.Duration) (*env.Habitat, error) {
-	factors := component.NewCollection()
-
 	timeComponent, err := factor.GetTimeComponent(tick)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build habitat factors: %w", err)
@@ -106,14 +104,7 @@ func getHabitat(environment func() (*component.Component, error), tick time.Dura
 		return nil, fmt.Errorf("failed to build habitat factors: %w", err)
 	}
 
-	if err := factors.Add(
-		timeComponent,
-		gasComponent,
-		sunComponent,
-	); err != nil {
-		return nil, fmt.Errorf("failed to build habitat factors: %w", err)
-	}
-	return env.NewHabitat(factors)
+	return env.NewHabitat([]*component.Component{timeComponent, gasComponent, sunComponent})
 }
 
 // bodyCommand registers a command that is delivered into the human's mesh.

@@ -8,13 +8,13 @@ import (
 	"github.com/hovsep/fmesh/component"
 )
 
-// GetIntersectors returns the collection of components finding scene
+// GetIntersectors returns the components, one per chain, in chain order, finding scene
 // intersections for a wave of rays. Each one receives both the primary wave
 // (from its raygen) and the reflected waves (looped back from its shader)
-func GetIntersectors() *component.Collection {
-	intersectors := component.NewCollection()
+func GetIntersectors() []*component.Component {
+	intersectors := make([]*component.Component, 0, common.NumChains)
 	for i := range common.NumChains {
-		common.MustOK(intersectors.Add(common.Must(component.New(common.WorkerName("intersector", i),
+		intersectors = append(intersectors, common.Must(component.New(common.WorkerName("intersector", i),
 			component.WithDescription("Intersects a wave of rays with the geometry"),
 			component.WithInputs(common.PortIn, common.PortGeometryIn),
 			component.WithOutputs(common.PortOut),
@@ -27,7 +27,7 @@ func GetIntersectors() *component.Collection {
 						return geometry.IntersectAll(p.([]render.WeightedRay))
 					}))
 			}),
-		))))
+		)))
 	}
 	return intersectors
 }

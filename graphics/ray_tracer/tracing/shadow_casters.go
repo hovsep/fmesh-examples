@@ -8,12 +8,12 @@ import (
 	"github.com/hovsep/fmesh/component"
 )
 
-// GetShadowCasters returns the collection of components testing which hits
+// GetShadowCasters returns the components, one per chain, in chain order, testing which hits
 // can actually see the light source
-func GetShadowCasters() *component.Collection {
-	casters := component.NewCollection()
+func GetShadowCasters() []*component.Component {
+	casters := make([]*component.Component, 0, common.NumChains)
 	for i := range common.NumChains {
-		common.MustOK(casters.Add(common.Must(component.New(common.WorkerName("shadow-caster", i),
+		casters = append(casters, common.Must(component.New(common.WorkerName("shadow-caster", i),
 			component.WithDescription("Casts shadow rays towards the light"),
 			component.WithInputs(common.PortIn, common.PortGeometryIn, common.PortLightIn),
 			component.WithOutputs(common.PortOut),
@@ -27,7 +27,7 @@ func GetShadowCasters() *component.Collection {
 						return geometry.CastShadows(light, p.([]render.HitResult))
 					}))
 			}),
-		))))
+		)))
 	}
 	return casters
 }

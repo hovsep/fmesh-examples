@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/hovsep/fmesh"
@@ -34,7 +35,7 @@ type Habitat struct {
 // loops were correct and the failure mode was silent: anything added later that
 // the loop no longer covered simply sat there, activating on inputs that never
 // arrived, looking perfectly connected.
-func NewHabitat(factors *component.Collection) (*Habitat, error) {
+func NewHabitat(factors []*component.Component) (*Habitat, error) {
 	fm, err := fmesh.New(meshName,
 		// A single tick converges in a handful of cycles; this generous cap turns
 		// an accidental non-converging run into a fast error instead of spinning
@@ -56,17 +57,15 @@ func NewHabitat(factors *component.Collection) (*Habitat, error) {
 }
 
 // addFactors adds all exposure factors to the habitat mesh
-func (h *Habitat) addFactors(factors *component.Collection) (*Habitat, error) {
-	if !factors.Any(func(factor *component.Component) bool {
+func (h *Habitat) addFactors(factors []*component.Component) (*Habitat, error) {
+	if !slices.ContainsFunc(factors, func(factor *component.Component) bool {
 		return factor.Name() == "time"
 	}) {
 		return nil, fmt.Errorf("time factor is required for the habitat mesh")
 	}
 
-	for c := range factors.All() {
-		if err := h.FM.AddComponents(c); err != nil {
-			return nil, fmt.Errorf("failed to add factors to habitat mesh: %w", err)
-		}
+	if err := h.FM.AddComponents(factors...); err != nil {
+		return nil, fmt.Errorf("failed to add factors to habitat mesh: %w", err)
 	}
 	return h, nil
 }

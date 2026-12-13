@@ -8,17 +8,17 @@ import (
 	"github.com/hovsep/fmesh/component"
 )
 
-// GetShaders returns the collection of components converting hits into color
+// GetShaders returns the components, one per chain, in chain order, converting hits into color
 // contributions. Reflective hits spawn a secondary wave which is looped back
 // into the chain's intersector.
 //
 // While bounce < render.MaxBounces the shader always emits the secondary wave,
 // even an empty one, so every tile produces a deterministic number of waves
 // and the accumulator knows when a tile is complete
-func GetShaders() *component.Collection {
-	shaders := component.NewCollection()
+func GetShaders() []*component.Component {
+	shaders := make([]*component.Component, 0, common.NumChains)
 	for i := range common.NumChains {
-		common.MustOK(shaders.Add(common.Must(component.New(common.WorkerName("shader", i),
+		shaders = append(shaders, common.Must(component.New(common.WorkerName("shader", i),
 			component.WithDescription("Shades hits and spawns the reflected wave"),
 			component.WithInputs(common.PortIn, common.PortLightIn),
 			component.WithOutputs(common.PortContribsOut, common.PortSecondaryOut),
@@ -48,7 +48,7 @@ func GetShaders() *component.Collection {
 				}
 				return nil
 			}),
-		))))
+		)))
 	}
 	return shaders
 }
