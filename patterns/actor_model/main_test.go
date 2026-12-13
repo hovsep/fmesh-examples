@@ -54,7 +54,7 @@ func TestScenario(t *testing.T) {
 }
 
 // One hop is two cycles: sender's activation, then the router's.
-func TestAskTakesFourCycles(t *testing.T) {
+func TestAskTakesFiveCycles(t *testing.T) {
 	fm, err := newSystem()
 	require.NoError(t, err)
 
@@ -93,11 +93,17 @@ func TestUnknownMessageIsReported(t *testing.T) {
 	assert.Contains(t, out[0].Payload(), `alice (open) cannot handle "close"`)
 }
 
-func TestUnknownAddressFailsTheRouter(t *testing.T) {
+func TestUnknownAddressIsADeadLetter(t *testing.T) {
 	fm, err := newSystem()
 	require.NoError(t, err)
 
-	out, _, err := deliver(fm, message("dave", "inspect", nil))
+	out, _, err := deliver(fm,
+		message("dave", "inspect", nil),
+		message("alice", "inspect", nil).WithMeta(metaReplyTo, outboxName),
+	)
 	require.NoError(t, err)
-	assert.Empty(t, out, "the router has no supervisor; IgnoreAll keeps the system running")
+	assert.Equal(t, map[string]any{
+		"router undeliverable": `inspect to "dave"`,
+		"alice snapshot":       "balance 100, open",
+	}, bodies(out), "the other message in the same batch is still delivered")
 }
