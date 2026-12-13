@@ -49,7 +49,7 @@ guardrails (unreleased, will be v1.19).
 What they say:
 
 - Up to 10 000 components the cost per activation is flat: about 2 µs, half a million
-  activations a second. The worker pool beats one goroutine per activation at every size.
+  activations a second. The worker pool beats one goroutine per activation at both sizes where both were measured.
 - **1000×1000 is where it bends.** It fits, but needs about 9 GB of heap, roughly 9 KB per cell
   with four ports each way, and building the mesh takes about 14 s of the 58 s wall time.
   Throughput halves, mostly from memory traffic and GC. At `-cycles 50` it would take about four
@@ -61,12 +61,18 @@ What they say:
 go run . -n 100 -cycles 50
 go run . -n 100 -cycles 50 -unlimited
 
-# Compare sizes and concurrency modes with benchstat
-go test -run '^$' -bench . -benchmem . | tee new.txt
+# Benchmark sizes and concurrency modes; compare two builds with benchstat
+go test -run '^$' -bench . -benchmem -count 6 . | tee old.txt
+# ...change something...
+go test -run '^$' -bench . -benchmem -count 6 . | tee new.txt
+benchstat old.txt new.txt
 
 # The graph is written for a 3×3 grid whatever -n says
 FMESH_GRAPH=1 go run .
 ```
+
+The benchmark times `run`, so it includes the per-cycle heap sampling and the GC before the
+run, the same as the table above.
 
 `main_test.go` checks a 6×6 grid converges to the mean in the expected number of cycles and
 activations, and that the total is kept with both concurrency modes.
