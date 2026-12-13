@@ -88,7 +88,11 @@ func newMesh() (*fmesh.FMesh, error) {
 		component.WithOutputs(portOut),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			for sig := range this.InputByName(portIn).Signals().All() {
-				s := strings.TrimSpace(sig.Payload().(string))
+				raw, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
+				s := strings.TrimSpace(raw)
 				if at := strings.LastIndex(s, "@"); at >= 0 {
 					s = s[:at] + strings.ToLower(s[at:])
 				}
@@ -109,9 +113,11 @@ func newMesh() (*fmesh.FMesh, error) {
 		component.WithOutputs(portOut, portResults),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			for sig := range this.InputByName(portIn).Signals().All() {
-				s := sig.Payload().(string)
+				s, err := sig.As[string]()
+				if err != nil {
+					return err
+				}
 				at := strings.LastIndex(s, "@")
-				var err error
 				switch {
 				case s == "":
 					err = this.OutputByName(portResults).PutSignals(result("parse", Error, "empty address"))
@@ -142,7 +148,11 @@ func newMesh() (*fmesh.FMesh, error) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			var v Verdict
 			for sig := range this.InputByName(portResults).Signals().All() {
-				v.Results = append(v.Results, sig.Payload().(Result))
+				r, err := sig.As[Result]()
+				if err != nil {
+					return err
+				}
+				v.Results = append(v.Results, r)
 			}
 			slices.SortFunc(v.Results, func(a, b Result) int {
 				return cmp.Or(cmp.Compare(b.Severity, a.Severity), cmp.Compare(a.Check, b.Check))
@@ -206,7 +216,11 @@ func newCheck(c check) (*component.Component, error) {
 		component.WithOutputs(portOut),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			for sig := range this.InputByName(portIn).Signals().All() {
-				sev, msg := c.run(sig.Payload().(address))
+				addr, err := sig.As[address]()
+				if err != nil {
+					return err
+				}
+				sev, msg := c.run(addr)
 				if err := this.OutputByName(portOut).PutSignals(result(c.name, sev, msg)); err != nil {
 					return err
 				}
@@ -241,7 +255,11 @@ func Validate(ctx context.Context, input string) (Report, error) {
 	if out.Len() != 1 {
 		return Report{}, fmt.Errorf("expected one verdict, got %d", out.Len())
 	}
-	rep := Report{Verdict: out.First().Payload().(Verdict)}
+	v, err := out.First().As[Verdict]()
+	if err != nil {
+		return Report{}, err
+	}
+	rep := Report{Verdict: v}
 	for c := range ri.Cycles.All() {
 		var names []string
 		for ar := range c.ActivationResults().All() {
