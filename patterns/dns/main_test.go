@@ -72,6 +72,18 @@ func TestReferralPicksLongestZone(t *testing.T) {
 
 	kind, _, _ = root.answer("example.net")
 	assert.Equal(t, kindNXDomain, kind)
+
+	// Overlapping delegations: the longest zone wins, whatever order the map
+	// is ranged in, so ask many times.
+	s := server{name: "s", delegations: map[string]string{"com": "x", "example.com": "y"}}
+	for range 50 {
+		_, next, _ = s.answer("www.example.com")
+		require.Equal(t, "y", next)
+		_, next, _ = s.answer("example.com")
+		require.Equal(t, "y", next, "a zone's own name is in the zone")
+		_, next, _ = s.answer("notexample.com")
+		require.Equal(t, "x", next, "a suffix match must start at a label")
+	}
 }
 
 func TestCNAMELoopIsCaught(t *testing.T) {
