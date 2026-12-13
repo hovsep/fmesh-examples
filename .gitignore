@@ -18,6 +18,7 @@
 /patterns/retry/retry
 /patterns/rule_engine/rule_engine
 /patterns/state_machine/state_machine
+/patterns/stress_grid/stress_grid
 /patterns/unix_pipes/unix_pipes
 /simulation/can_bus/advanced/advanced
 /simulation/can_bus/basic/basic
