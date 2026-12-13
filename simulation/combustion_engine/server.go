@@ -5,13 +5,13 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/hovsep/fmesh"
-	"github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/signal"
 )
 
@@ -180,9 +180,9 @@ func state[T any](fm *fmesh.FMesh, componentName, key string) T {
 // mesh's goroutine, between cycles, or while the mesh is not running, so it
 // never reads a state that a part is writing.
 func (s *server) publish() {
-	parts := map[string]component.State{}
+	parts := map[string]map[string]any{}
 	for c := range s.fm.Components().All() {
-		parts[c.Name()] = c.State()
+		parts[c.Name()] = maps.Collect(c.State().All())
 	}
 	data, err := json.Marshal(parts)
 	if err != nil {

@@ -43,10 +43,8 @@ func NewHabitat(factors []*component.Component) (*Habitat, error) {
 		fmesh.WithCyclesLimit(1000),
 		fmesh.WithTimeLimit(60*time.Second), // One mesh run (or 1 simulation tick) must not exceed this limit
 		fmesh.WithLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))),
-		fmesh.WithPlugins(
-			autowire.BroadcastAs("tick", sim.TimePort),
-			autowire.Prefixed("habitat_"),
-		),
+		autowire.WithBroadcastAs("tick", sim.TimePort),
+		autowire.WithPrefixed("habitat_"),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create habitat mesh: %w", err)

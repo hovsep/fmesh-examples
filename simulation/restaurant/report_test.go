@@ -2,9 +2,9 @@
 package main
 
 import (
+	"maps"
 	"testing"
 
-	"github.com/hovsep/fmesh/component"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,14 +25,14 @@ func TestReportAddsUpTheDay(t *testing.T) {
 		"lost": {party(3, 5, 0, 60)},
 	})
 
-	assert.Equal(t, component.State{
+	assert.Equal(t, map[string]any{
 		"minutes-open": 2, "parties-served": 2, "guests-served": 6, "parties-lost": 1, "guests-lost": 5,
 		"wait-minutes": 12, "busy-table-minutes": 120,
 		"average-wait": 6.0,
 		"utilisation":  3000.0, // 120 busy table-minutes over 2 tables * 2 minutes: a tiny day, so far above 100 %
 		"revenue":      60,
 		"lost-revenue": 50,
-	}, report.State())
+	}, maps.Collect(report.State().All()))
 }
 
 func TestEmptyReportHasNoAverages(t *testing.T) {
