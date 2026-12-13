@@ -7,9 +7,9 @@ require (
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/guptarohit/asciigraph v0.8.1
-	github.com/hovsep/fmesh v1.18.1-0.20261213133040-e5d911b478b8
-	github.com/hovsep/fmesh-hub/export v0.0.0-20261213120608-0310e0d7bfbe
-	github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261213120608-0310e0d7bfbe
+	github.com/hovsep/fmesh v1.18.1-0.20261213210438-91cbfef56458
+	github.com/hovsep/fmesh-hub/export v0.0.0-20261213213502-33f5ae761242
+	github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261213213502-33f5ae761242
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -23,7 +23,7 @@ require (
 	github.com/clipperhouse/displaywidth v0.9.0 // indirect
 	github.com/clipperhouse/stringish v0.1.1 // indirect
 	github.com/clipperhouse/uax29/v2 v2.5.0 // indirect
-	github.com/emicklei/dot v1.9.2 // indirect
+	github.com/emicklei/dot v1.11.0 // indirect
 	github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
@@ -34,7 +34,7 @@ require (
 	github.com/muesli/termenv v0.16.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/text v0.3.8 // indirect
 )
