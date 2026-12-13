@@ -23,8 +23,8 @@ Run 2: ask every account and the supervisor for a snapshot
 (5 cycles)
 ```
 
-Bob crashes on a deposit of `"a lot"`, the supervisor restarts him at his opening 50, and the
-30 from `t1` lands after the restart: 80.
+Bob crashes on a deposit of `"a lot"` in cycle 2, the supervisor's `restart` reaches him in
+cycle 6 and resets him to his opening 50, and the 30 from `t1` lands in cycle 8: 80.
 
 ## Mapping
 
@@ -55,8 +55,17 @@ Bob crashes on a deposit of `"a lot"`, the supervisor restarts him at his openin
   no pipe.
 - **A crash loses the batch.** The hook drops whatever the failed actor sent in that activation,
   and the mesh drops its inputs as usual. Messages that arrived in the same batch as the bad one
-  are gone, as in an actor framework that discards the mailbox on restart. Transient failures
-  could be retried in place with `component.WithRetry` instead.
+  are gone, as in an actor framework that discards the mailbox on restart. State the actor
+  changed earlier in that batch stays until the restart. Transient failures could be retried in
+  place with `component.WithRetry` instead.
+- **Restart is a message, so it is asynchronous.** Between the crash and the `restart` (four
+  cycles here) the crashed actor keeps handling messages: bob answers the 500 withdrawal in
+  cycle 4. Anything he took in during that window would be wiped by the reset. Actor frameworks
+  suspend a failed actor until the supervisor decides; here only cycle timing keeps `t1`'s
+  deposit safe.
+- **Only the accounts are supervised.** The teller and the supervisor have no failure hook, so
+  under `IgnoreAll` their failures would go unnoticed. A message to an unknown address goes to
+  the outbox as `undeliverable`.
 
 ## Run
 

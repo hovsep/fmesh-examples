@@ -8,6 +8,7 @@
 /basics/string_processing/string_processing
 /graphics/graphviz/graphviz
 /graphics/ray_tracer/ray_tracer
+/patterns/actor_model/actor_model
 /patterns/async_input/async_input
 /patterns/autodiff/autodiff
 /patterns/fibonacci/fibonacci

@@ -163,7 +163,8 @@ func newSystem() (*fmesh.FMesh, error) {
 	return fm, nil
 }
 
-// newRouter forwards every message to the mailbox named in its "to".
+// newRouter forwards every message to the mailbox named in its "to". A
+// message to an unknown address goes to the outbox as "undeliverable".
 func newRouter(addresses []string) (*component.Component, error) {
 	return component.New(routerName,
 		component.WithDescription("Delivers every message to the mailbox named in its \"to\""),
@@ -174,7 +175,10 @@ func newRouter(addresses []string) (*component.Component, error) {
 				to := msg.Meta().ValueOrDefault(metaTo, "")
 				out := this.OutputByName(to)
 				if out == nil {
-					return fmt.Errorf("no actor at address %q", to)
+					// Dead letter: tell the outside world, keep delivering the rest.
+					out = this.OutputByName(outboxName)
+					msg = message(outboxName, "undeliverable", fmt.Sprintf("%s to %q", msg.Meta().ValueOrDefault(metaType, ""), to)).
+						WithMeta(metaFrom, routerName)
 				}
 				if err := out.PutSignals(msg); err != nil {
 					return err
