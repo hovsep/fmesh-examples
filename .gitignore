@@ -13,6 +13,7 @@
 /patterns/autodiff/autodiff
 /patterns/fibonacci/fibonacci
 /patterns/fpga/fpga
+/patterns/hypergraph/hypergraph
 /patterns/load_balancer/load_balancer
 /patterns/nesting/nesting
 /patterns/tree_search/tree_search
@@ -29,15 +30,12 @@
 /simulation/elevator/elevator
 /simulation/life/life
 /simulation/restaurant/restaurant
-/simulation/restaurant/tutorial/step1/step1
-/simulation/restaurant/tutorial/step2/step2
-/simulation/restaurant/tutorial/step3/step3
-/simulation/restaurant/tutorial/step4/step4
-/simulation/restaurant/tutorial/step5/step5
 /web/validation/validation
 
-# Files written by running the examples
+# Files written by running the examples (root entries: run from the repo root)
 /basics/pipeline/stage-*
+/stage-*
+/out.gif
 /graphics/graphviz/static_graph.dot
 /graphics/graphviz/cycle-*.dot
 /graphics/graphviz/cycle-*.png
