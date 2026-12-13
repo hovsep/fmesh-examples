@@ -16,7 +16,9 @@ func main() {
 		if len(args) > 0 {
 			input = args[0].String()
 		}
-		return js.Global().Get("Promise").New(js.FuncOf(func(_ js.Value, p []js.Value) any {
+		// The executor runs synchronously inside Promise.New, so it can be
+		// released as soon as the Promise exists.
+		executor := js.FuncOf(func(_ js.Value, p []js.Value) any {
 			resolve, reject := p[0], p[1]
 			go func() {
 				rep, err := Validate(context.Background(), input)
@@ -27,7 +29,9 @@ func main() {
 				resolve.Invoke(toJS(rep))
 			}()
 			return nil
-		}))
+		})
+		defer executor.Release()
+		return js.Global().Get("Promise").New(executor)
 	}))
 	select {} // keep the exported function alive
 }

@@ -107,8 +107,9 @@ func TestChecks(t *testing.T) {
 		{"unknown tld", checkTLD, address{"a", "b.zz"}, Warning, `top-level domain "zz" is not on the list`},
 		{"disposable", checkDisposable, address{"a", "yopmail.com"}, Error, "yopmail.com is a disposable mail service"},
 		{"known provider", checkTypo, address{"a", "gmail.com"}, OK, "known provider"},
-		{"typo", checkTypo, address{"a", "yaho.com"}, Warning, "did you mean yahoo.com?"},
+		{"typo", checkTypo, address{"a", "hotmial.com"}, Warning, "did you mean hotmail.com?"},
 		{"no typo", checkTypo, address{"a", "example.com"}, OK, "no typo found"},
+		{"other real domain", checkTypo, address{"a", "mail.com"}, OK, "no typo found"},
 		{"role with tag", checkRole, address{"Support+x", "b.com"}, Warning, "support@ is a role account, not a person"},
 		{"plus tag", checkPlusTag, address{"a+b", "b.com"}, Info, `plus tag "b"`},
 	}

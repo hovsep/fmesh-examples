@@ -111,6 +111,7 @@ func newMesh() (*fmesh.FMesh, error) {
 			for sig := range this.InputByName(portIn).Signals().All() {
 				s := sig.Payload().(string)
 				at := strings.LastIndex(s, "@")
+				var err error
 				switch {
 				case s == "":
 					err = this.OutputByName(portResults).PutSignals(result("parse", Error, "empty address"))

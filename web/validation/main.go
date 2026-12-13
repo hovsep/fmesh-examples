@@ -37,7 +37,7 @@ func main() {
 			fmt.Println("Run failed:", err)
 			os.Exit(1)
 		}
-		fmt.Printf("%q: %s (%d cycles)\n", in, rep.Verdict.Status, len(rep.Trace))
+		fmt.Printf("%q: %s (%d busy cycles)\n", in, rep.Verdict.Status, len(rep.Trace))
 		for _, r := range rep.Verdict.Results {
 			fmt.Printf("  %-8s %-14s %s\n", r.Severity, r.Check, r.Message)
 		}
