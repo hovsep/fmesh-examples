@@ -49,7 +49,7 @@ stops; the trace leaves it out.
 | File | What |
 |---|---|
 | `mesh.go`, `checks.go` | The mesh and the rules. No build tags: tests, lint and `make graph` run on the host |
-| `main.go` | Host build (`!js \|\| !wasm`): validates the arguments, or a few samples, and prints the verdicts |
+| `main.go` | Host build (`!js \|\| !wasm`): validates the addresses given as arguments and prints the verdicts; with none, prints usage |
 | `main_js.go` | Browser build (`js && wasm`): exports `validateEmail(input)` to JavaScript |
 | `index.html`, `app.js`, `style.css` | The page |
 | `Makefile` | `make wasm`, `make serve` |

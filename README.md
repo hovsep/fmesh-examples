@@ -167,7 +167,7 @@ We welcome new examples from any domain: simulations, data processing, protocols
 1. **Fork** this repository
 
 2. **Create** a new directory under the category that fits what your example teaches
-   (`basics`, `patterns`, `simulation` or `graphics` — add a new category if none fit):
+   (`basics`, `patterns`, `simulation`, `graphics` or `web` — add a new category if none fit):
    ```bash
    mkdir patterns/my_example
    cd patterns/my_example
