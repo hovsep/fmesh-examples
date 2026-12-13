@@ -5,7 +5,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"net"
 	"net/http"
 	"sync"
@@ -182,7 +181,7 @@ func state[T any](fm *fmesh.FMesh, componentName, key string) T {
 func (s *server) publish() {
 	parts := map[string]map[string]any{}
 	for c := range s.fm.Components().All() {
-		parts[c.Name()] = maps.Collect(c.State().All())
+		parts[c.Name()] = c.State().All()
 	}
 	data, err := json.Marshal(parts)
 	if err != nil {
