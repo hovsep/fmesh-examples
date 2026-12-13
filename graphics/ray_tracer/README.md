@@ -8,7 +8,7 @@ This is *wavefront ray tracing* — the architecture real GPU path tracers use. 
 
 F-Mesh concepts demonstrated:
 
-1. **Fan-out parallelism** — four `raygen -> intersector -> shadow-caster -> shader` chains render horizontal tile bands concurrently (components of a cycle activate in parallel goroutines).
+1. **Fan-out parallelism** — four `raygen -> intersector -> shadow-caster -> shader` chains render horizontal tile bands concurrently (the ready components of a cycle activate concurrently, on a worker pool of `GOMAXPROCS` goroutines by default).
 2. **Recursion as a feedback loop** — the shader's secondary output pipes reflected waves back into its intersector (the wavefront reflection cycle).
 3. **Fan-in** — all shaders feed one accumulator port; all chains feed one downsampler port.
 4. **Numeric metadata** — routing metadata (`frame`, `y_from`, `bounce`) rides on signals as native numeric metadata; `MapPayload(s)` preserves it, so pure stages never touch it. There are no custom "message" structs.

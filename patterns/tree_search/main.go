@@ -87,8 +87,8 @@ func main() {
 		}
 	}
 
-	// Pipes are fixed once a mesh is built, so a change to the tree means a
-	// new mesh. Cheap: it is the same loop, run again.
+	// A change to the tree means a new mesh. Cheap: it is the same loop, run
+	// again.
 	fmt.Println("Ivy takes on a Go intern. The chart grows a sixth level, so the mesh is rebuilt:")
 	ivy := find(company, "Ivy")
 	ivy.Reports = append(ivy.Reports, &Person{Name: "Zed", Title: "Intern", Skills: []string{"Go"}})

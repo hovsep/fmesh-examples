@@ -67,7 +67,7 @@ func main() {
 	}
 
 	fmt.Println("Also you can create a graph representation of each activation cycle ! (activated components will be highlighted with different color)")
-	// RuntimeInfo.Cycles holds every cycle of the run.
+	// RuntimeInfo.Cycles holds the cycles of the run (the last 1000 by default).
 	for c := range runtimeInfo.Cycles.All() {
 		cycleGraph, err := graphviz.ExportCycle(fm, c)
 		if err != nil {
