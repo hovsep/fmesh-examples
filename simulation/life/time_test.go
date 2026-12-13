@@ -27,7 +27,7 @@ func Test_Time(t *testing.T) {
 				timeComponent := simMesh(sim).ComponentByName("time")
 				require.NotNil(t, timeComponent)
 
-				timeComponent.SetupHooks(func(hooks *component.Hooks) {
+				require.NoError(t, timeComponent.SetupHooks(func(hooks *component.Hooks) {
 					hooks.AfterActivation(func(_ context.Context, activationContext *component.ActivationContext) error {
 						tickSig := timeComponent.OutputByName("tick").Signals().First()
 						require.NotNil(t, tickSig)
@@ -39,7 +39,7 @@ func Test_Time(t *testing.T) {
 						observedSimWallTime = append(observedSimWallTime, simWallTime)
 						return nil
 					})
-				})
+				}))
 
 				simtest.RunFor(sim, time.Millisecond*100, func() {
 					assert.NotEmpty(t, observedSimWallTime)

@@ -39,7 +39,7 @@ func (tr *trip) run(t *testing.T, script func(stroke int, d *DriverInput)) {
 	t.Helper()
 	tr.driver.Set(func(d *DriverInput) { d.Ignition = true })
 	last := -1
-	tr.fm.SetupHooks(func(h *fmesh.Hooks) {
+	require.NoError(t, tr.fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
 			// Every part waits for one signal per stroke on each input: two
 			// on one port would mean a part fell a stroke behind.
@@ -62,7 +62,7 @@ func (tr *trip) run(t *testing.T, script func(stroke int, d *DriverInput)) {
 			}
 			return nil
 		})
-	})
+	}))
 	require.NoError(t, tr.fm.ComponentByName("crankshaft").InputByName("key").PutSignals(signal.New("start")))
 	_, err := tr.fm.Run(context.Background())
 	require.NoError(t, err, "the mesh stops by itself once the crankshaft stops")

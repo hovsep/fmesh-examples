@@ -109,7 +109,7 @@ func TestReference_RestingArterialBloodGas(t *testing.T) {
 	require.NotNil(t, aggState)
 
 	var paO2, paCO2, spO2, pH []float64
-	simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			sig := aggState.OutputByName("human-Leon::venous_blood").Signals().First()
 			if sig == nil {
@@ -122,7 +122,7 @@ func TestReference_RestingArterialBloodGas(t *testing.T) {
 			pH = append(pH, s.ValueOrDefault("pH", 0.0))
 			return nil
 		})
-	})
+	}))
 
 	// Long enough to settle out of the initial transient and average over
 	// several breaths.
@@ -244,7 +244,7 @@ func TestReference_RestingCirculation(t *testing.T) {
 	series := map[string][]float64{}
 	ports := []string{"mean_arterial_pressure", "cardiac_output", "stroke_volume", "vascular_resistance", "heart_rate"}
 
-	simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			for _, p := range ports {
 				if sig := agg.OutputByName("human-Leon::" + p).Signals().First(); sig != nil {
@@ -255,7 +255,7 @@ func TestReference_RestingCirculation(t *testing.T) {
 			}
 			return nil
 		})
-	})
+	}))
 
 	simtest.RunFor(sim, 20*time.Second, func() {
 		steady := func(p string) float64 {
@@ -327,7 +327,7 @@ func TestReference_BreathingIsDrivenByCarbonDioxide(t *testing.T) {
 
 	var atRest, hypercapnic float64
 	elapsed := 0.0
-	simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			elapsed += tickSeconds
 			switch {
@@ -340,7 +340,7 @@ func TestReference_BreathingIsDrivenByCarbonDioxide(t *testing.T) {
 			}
 			return nil
 		})
-	})
+	}))
 
 	simtest.RunFor(sim, 30*time.Second, func() {
 		assert.InDelta(t, 12, atRest, 3, "a resting adult breathes about 12 times a minute")

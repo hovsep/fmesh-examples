@@ -59,7 +59,7 @@ func (r *Receptors) Init(c *component.Component) error {
 		return err
 	}
 
-	c.SetupHooks(func(hooks *component.Hooks) {
+	if err := c.SetupHooks(func(hooks *component.Hooks) {
 		// The latch runs after the organ's own function, and only when it
 		// succeeded, so the organ acts on the level latched on an earlier
 		// activation.
@@ -69,7 +69,9 @@ func (r *Receptors) Init(c *component.Component) error {
 			}
 			return r.latch(ctx, ac.Component)
 		})
-	})
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 

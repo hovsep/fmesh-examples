@@ -11,6 +11,7 @@ import (
 	"github.com/hovsep/fmesh-examples/simulation/sim/sink"
 	"github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/signal"
+	"github.com/stretchr/testify/require"
 )
 
 const step = 10 * time.Millisecond
@@ -46,11 +47,11 @@ func tickingMesh(t *testing.T, ticking bool) (*fmesh.FMesh, *int) {
 	}
 
 	if ticking {
-		fm.SetupHooks(func(hooks *fmesh.Hooks) {
+		require.NoError(t, fm.SetupHooks(func(hooks *fmesh.Hooks) {
 			hooks.BeforeRun(func(_ context.Context, mesh *fmesh.FMesh) error {
 				return mesh.ComponentByName("ticker").InputByName("ctl").PutSignals(signal.New("tick"))
 			})
-		})
+		}))
 	}
 	return fm, &runs
 }

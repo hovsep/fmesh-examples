@@ -125,7 +125,7 @@ func Test_DrinkingSpansProportionallyToVolume(t *testing.T) {
 		intake := bodyComponent(t, sim, "controller:intake")
 
 		var remaining float64
-		simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+		require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 			hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 				processes, _ := intake.State().Get(controller.StateProcesses).(*simtime.ProcessSet)
 				if processes != nil {
@@ -133,7 +133,7 @@ func Test_DrinkingSpansProportionallyToVolume(t *testing.T) {
 				}
 				return nil
 			})
-		})
+		}))
 		simtest.RunFor(sim, d, func() {})
 		return remaining
 	}
@@ -245,14 +245,14 @@ func lastFeelings(t *testing.T, sim *session.Session) func() *signal.Signal {
 	key := body.Name() + telemetry.PathSeparator + "feelings"
 
 	var latest *signal.Signal
-	simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			if sig := aggregator.OutputByName(key).Signals().First(); sig != nil {
 				latest = sig
 			}
 			return nil
 		})
-	})
+	}))
 	return func() *signal.Signal { return latest }
 }
 

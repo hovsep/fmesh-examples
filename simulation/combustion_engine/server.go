@@ -96,7 +96,7 @@ func (s *server) runEngine() {
 		simulated   float64 // seconds since the pacing clock was set
 		clockStart  time.Time
 	)
-	s.fm.SetupHooks(func(h *fmesh.Hooks) {
+	if err := s.fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterCycle(func(context.Context, *fmesh.CycleContext) error {
 			cycles++
 			crank := state[Crank](s.fm, "crankshaft", "crank")
@@ -129,7 +129,12 @@ func (s *server) runEngine() {
 			}
 			return nil
 		})
-	})
+	}); err != nil {
+		s.mu.Lock()
+		s.reason = err.Error()
+		s.mu.Unlock()
+		return
+	}
 
 	for range s.start {
 		clockStart = time.Time{}

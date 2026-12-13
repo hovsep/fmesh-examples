@@ -34,11 +34,12 @@ type Trace struct {
 	seen map[string]bool
 }
 
-// Watch installs a trace on a mesh and starts recording immediately.
+// Watch installs a trace on a mesh and starts recording immediately. It fails
+// only while the mesh runs, when hooks cannot be added.
 //
 // Hooks are additive, so this does not disturb any the caller has installed, and
 // several traces can watch the same mesh.
-func Watch(fm *fmesh.FMesh, observables []Observable, sources []SignalSource) *Trace {
+func Watch(fm *fmesh.FMesh, observables []Observable, sources []SignalSource) (*Trace, error) {
 	tr := &Trace{
 		observables: observables,
 		sources:     sources,
@@ -49,7 +50,7 @@ func Watch(fm *fmesh.FMesh, observables []Observable, sources []SignalSource) *T
 		seen:        make(map[string]bool, len(observables)),
 	}
 
-	fm.SetupHooks(func(hooks *fmesh.Hooks) {
+	if err := fm.SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			tr.sample(fm)
 
@@ -60,8 +61,10 @@ func Watch(fm *fmesh.FMesh, observables []Observable, sources []SignalSource) *T
 			// is judged after the run, where a failure is a failure.
 			return nil
 		})
-	})
-	return tr
+	}); err != nil {
+		return nil, err
+	}
+	return tr, nil
 }
 
 func (t *Trace) sample(fm *fmesh.FMesh) {

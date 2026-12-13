@@ -24,7 +24,7 @@ func observedAliveness(t *testing.T, sim *session.Session) func() (everDead bool
 
 	everDead := false
 	final := 1.0
-	simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			if s := agg.OutputByName("human-Leon::is_alive").Signals().First(); s != nil {
 				if v, ok := s.AsNumber(); ok {
@@ -36,7 +36,7 @@ func observedAliveness(t *testing.T, sim *session.Session) func() (everDead bool
 			}
 			return nil
 		})
-	})
+	}))
 	return func() (bool, float64) { return everDead, final }
 }
 
@@ -60,7 +60,7 @@ func Test_BrainFailureKillsTheBody(t *testing.T) {
 
 	// Injure the brain to failure after the body has been alive a moment.
 	injured := false
-	simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			if !injured {
 				damage.Inflict(brain, 2*damage.CriticalLevel)
@@ -68,7 +68,7 @@ func Test_BrainFailureKillsTheBody(t *testing.T) {
 			}
 			return nil
 		})
-	})
+	}))
 
 	simtest.RunFor(sim, 2*time.Second, func() {
 		assert.True(t, damage.Failed(brain), "the brain should have failed")
@@ -90,7 +90,7 @@ func Test_DeathIsIrreversible(t *testing.T) {
 	var aliveAfterDeath int
 	seenDead := false
 	agg := simMesh(sim).ComponentByName("aggregated_state")
-	simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
+	require.NoError(t, simMesh(sim).SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterRun(func(context.Context, *fmesh.FMesh) error {
 			if !injured {
 				damage.Inflict(brain, 2*damage.CriticalLevel)
@@ -107,7 +107,7 @@ func Test_DeathIsIrreversible(t *testing.T) {
 			_ = heart
 			return nil
 		})
-	})
+	}))
 
 	simtest.RunFor(sim, 3*time.Second, func() {
 		assert.True(t, seenDead, "the body should have died")

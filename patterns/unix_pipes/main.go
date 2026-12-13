@@ -72,7 +72,7 @@ func main() {
 
 	// Print which commands run in each cycle: commands in the same cycle are
 	// separate processes running side by side.
-	fm.SetupHooks(func(h *fmesh.Hooks) {
+	if err := fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
 			if !cc.Cycle.HasActivatedComponents() {
 				return nil
@@ -88,7 +88,10 @@ func main() {
 			fmt.Printf("  cycle %2d: %s\n", cc.Cycle.Number(), strings.Join(ran, ", "))
 			return nil
 		})
-	})
+	}); err != nil {
+		fmt.Println("Failed to set up hooks:", err)
+		os.Exit(1)
+	}
 
 	if err := fm.ComponentByName("read-stdin").InputByName(portStart).PutSignals(signal.New("go")); err != nil {
 		fmt.Println("Failed to start the job:", err)

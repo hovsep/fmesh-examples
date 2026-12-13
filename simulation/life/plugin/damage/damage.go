@@ -81,7 +81,7 @@ func (d *Damage) Init(c *component.Component) error {
 		return err
 	}
 
-	c.SetupHooks(func(hooks *component.Hooks) {
+	if err := c.SetupHooks(func(hooks *component.Hooks) {
 		// Damage is folded in after the organ's own function, and only when it
 		// succeeded: it writes outputs, which must not be sent for a failed or
 		// waiting activation.
@@ -91,7 +91,9 @@ func (d *Damage) Init(c *component.Component) error {
 			}
 			return d.onActivation(ctx, ac.Component)
 		})
-	})
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
