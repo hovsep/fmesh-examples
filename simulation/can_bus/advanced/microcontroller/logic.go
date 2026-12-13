@@ -50,8 +50,8 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 			this.Logger().InfoContext(ctx, "received ISO-TP request",
 				"addressing_mode", addressingMode,
 				"req_address", fmt.Sprintf("0x%02X", frame.Id),
-				"sid", fmt.Sprintf("0x%02X(%s)", isoReq.ServiceID, isoReq.ServiceID.ToString()),
-				"pid", fmt.Sprintf("0x%02X(%s)", isoReq.PID, isoReq.PID.ToString()),
+				"sid", isoReq.ServiceID,
+				"pid", isoReq.PID,
 			)
 
 			if addressingMode == PhysicalAddressing && frame.Id != ld.PhysicalAddress {
@@ -75,7 +75,7 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 
 			reqHandler, ok := params[isoReq.PID]
 			if !ok {
-				this.Logger().InfoContext(ctx, "skipping request: parameter is not supported", "pid", fmt.Sprintf("0x%02X(%s)", isoReq.PID, isoReq.PID.ToString()))
+				this.Logger().InfoContext(ctx, "skipping request: parameter is not supported", "pid", isoReq.PID)
 				continue
 			}
 
@@ -95,8 +95,8 @@ func (ld LogicDescriptor) ToActivationFunc() component.ActivationFunc {
 			this.Logger().InfoContext(ctx, "sending ISO-TP response",
 				"addressing_mode", addressingMode,
 				"resp_address", fmt.Sprintf("0x%03X", respCANFrame.Id),
-				"sid", fmt.Sprintf("0x%02X", isoResp.ServiceID),
-				"pid", fmt.Sprintf("0x%02X", isoResp.PID),
+				"sid", isoResp.ServiceID,
+				"pid", isoResp.PID,
 			)
 		}
 

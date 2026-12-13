@@ -1,5 +1,7 @@
 package microcontroller
 
+import "fmt"
+
 type AddressingMode uint8
 
 type ServiceID uint8
@@ -42,8 +44,10 @@ func (mode AddressingMode) String() string {
 	}
 }
 
-// TODO: remove this
-func (sid ServiceID) ToString() string {
+// String renders the service ID as hex with its name, e.g. "0x01(show current data)".
+func (sid ServiceID) String() string { return fmt.Sprintf("0x%02X(%s)", uint8(sid), sid.name()) }
+
+func (sid ServiceID) name() string {
 	switch sid {
 	case ServiceShowCurrentData, ResponseShowCurrentData:
 		return "show current data"
@@ -53,12 +57,13 @@ func (sid ServiceID) ToString() string {
 		return "vehicle information"
 	default:
 		return "unknown"
-
 	}
 }
 
-// TODO: remove this
-func (pid ParameterID) ToString() string {
+// String renders the parameter ID as hex with its name, e.g. "0x0C(RPM)".
+func (pid ParameterID) String() string { return fmt.Sprintf("0x%02X(%s)", uint8(pid), pid.name()) }
+
+func (pid ParameterID) name() string {
 	switch pid {
 	case NoPID:
 		return "no PID"
@@ -72,8 +77,7 @@ func (pid ParameterID) ToString() string {
 		return "Calibration ID"
 	case 0x05:
 		return "Coolant Temperature"
-
-	case 0x0F:
+	case 0xA0:
 		return "Fluid temperature"
 	case 0xA1:
 		return "Gear position"
