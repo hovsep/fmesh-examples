@@ -241,6 +241,7 @@ func newResolver() (*component.Component, error) {
 		component.WithInitialState(func(s component.State) {
 			s.Set(stateCache, map[string]cached{})
 			s.Set(statePending, map[string]*lookup{})
+			s.Set(stateNextID, 0)
 		}),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 			cache, err := this.State().GetTyped[map[string]cached](stateCache)
@@ -319,16 +320,23 @@ func (l *lookup) describe(address string) string {
 
 // ask sends the lookup's current name to a server, one hop.
 func (r *resolverRun) ask(l *lookup, server string) error {
-	id := r.newID()
+	id, err := r.newID()
+	if err != nil {
+		return err
+	}
 	r.pending[id] = l
 	q := signal.New(nil).WithMeta(metaID, id).WithMeta(metaName, l.target)
 	return r.this.OutputByName(toPort(server)).PutSignals(q)
 }
 
-func (r *resolverRun) newID() string {
-	n := r.this.State().GetOrDefault(stateNextID, 0).(int) + 1
+func (r *resolverRun) newID() (string, error) {
+	n, err := r.this.State().GetTyped[int](stateNextID)
+	if err != nil {
+		return "", err
+	}
+	n++
 	r.this.State().Set(stateNextID, n)
-	return fmt.Sprintf("q%d", n)
+	return fmt.Sprintf("q%d", n), nil
 }
 
 func (r *resolverRun) response(resp *signal.Signal) error {
