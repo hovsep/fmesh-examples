@@ -54,6 +54,7 @@ Examples are grouped by what they teach, not by what they compute. Start at the 
 | [State Machine](./patterns/state_machine) | An FSM out of nothing but fmesh: states are components, transitions are pipes, the current state is a mesh metadata entry — the mesh graph is the state diagram |
 | [Actor Model](./patterns/actor_model) | Actors out of plain components: mailboxes, a router, ask/reply, `become` and a supervisor that restarts a crashed account; state changes only in response to messages |
 | [Unix Pipes](./patterns/unix_pipes) | A shell job as a mesh: unix commands as components, one log analysed three ways at once and joined into one report |
+| [DNS](./patterns/dns) | Request/response over pipes: a recursive resolver with a TTL cache walks root, TLD and authoritative servers one hop per cycle, so a cache hit is visibly shorter than a miss |
 | [Stress Grid](./patterns/stress_grid) | Not a lesson but a benchmark: an N×N torus of identical averaging cells, up to a million components, to find where F-Mesh stops scaling |
 | [Rule Engine](./patterns/rule_engine) | Rules from a config file compiled into a mesh: shared conditions, all/any rules, actions, rebuilt from the file on every run |
 
