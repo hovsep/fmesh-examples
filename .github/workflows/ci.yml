@@ -1,7 +1,7 @@
 name: CI
 
 # Catches fmesh / fmesh-hub API breaks in the examples. The browser tests in
-# e2e/ need a local Chrome and are not run here.
+# e2e/ need a local Chrome, so they are only vetted here, not run.
 on:
   push:
     branches: [main]
@@ -31,7 +31,16 @@ jobs:
       - name: Build WebAssembly examples
         run: GOOS=js GOARCH=wasm go build -o /dev/null ./web/...
 
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+
       - name: Vet
+        run: go vet ./...
+
+      - name: Vet the browser tests
+        working-directory: e2e
         run: go vet ./...
 
       - name: Test
