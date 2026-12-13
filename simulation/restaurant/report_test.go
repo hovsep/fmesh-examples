@@ -2,7 +2,6 @@
 package main
 
 import (
-	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,7 +31,7 @@ func TestReportAddsUpTheDay(t *testing.T) {
 		"utilisation":  3000.0, // 120 busy table-minutes over 2 tables * 2 minutes: a tiny day, so far above 100 %
 		"revenue":      60,
 		"lost-revenue": 50,
-	}, maps.Collect(report.State().All()))
+	}, report.State().All())
 }
 
 func TestEmptyReportHasNoAverages(t *testing.T) {
