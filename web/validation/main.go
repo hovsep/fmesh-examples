@@ -1,7 +1,7 @@
 //go:build !js || !wasm
 
-// Host build: validates the addresses given as arguments (or a few samples)
-// and prints the verdicts. The browser build is main_js.go.
+// Host build: validates the addresses given as arguments and prints the
+// verdicts. The browser build is main_js.go.
 package main
 
 import (
@@ -29,7 +29,8 @@ func main() {
 
 	inputs := os.Args[1:]
 	if len(inputs) == 0 {
-		inputs = []string{"  Jane.Doe+news@Example.COM ", "admin@gmial.com", "bob@mailinator.com", "not-an-email"}
+		fmt.Println("usage: go run . <email> [<email>...]")
+		os.Exit(2)
 	}
 	for _, in := range inputs {
 		rep, err := Validate(context.Background(), in)

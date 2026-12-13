@@ -70,7 +70,8 @@ python3 -m http.server 8080
 
 Any static server that sends `.wasm` as `application/wasm` works. `wasm_exec.js` must match the
 Go version that built `main.wasm`, so it is copied at build time and not committed. On the host,
-`go run .` and `go test .` work as for any other example.
+`go run . jane@example.com admin@gmial.com` validates the addresses given as arguments, and
+`go test .` works as for any other example.
 
 Size with Go 1.27: `main.wasm` is 5.2 MB raw, 1.4 MB gzipped.
 
