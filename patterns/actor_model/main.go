@@ -73,7 +73,7 @@ func scenario() []*signal.Signal {
 		transfer("t2", "bob", "alice", 500), // bob has 50
 		message("carol", "freeze", nil),
 		transfer("t3", "carol", "alice", 10), // carol is frozen by then
-		message("bob", "deposit", "a lot"),   // a body the account does not expect: it panics
+		message("bob", "deposit", "a lot"),   // a body the account does not expect: it fails
 	}
 }
 
