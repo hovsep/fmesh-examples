@@ -186,6 +186,7 @@ We welcome new examples from any domain: simulations, data processing, protocols
 5. **Test** your example:
    ```bash
    go run .
+   go test .   # if it has tests
    ```
 
 6. **Update README.md**:
@@ -228,7 +229,10 @@ func main() {
 		return
 	}
 
-	fm.ComponentByName("processor").InputByName("in").PutSignals(signal.New("hello"))
+	if err := fm.ComponentByName("processor").InputByName("in").PutSignals(signal.New("hello")); err != nil {
+		fmt.Println("Failed to seed the mesh:", err)
+		os.Exit(1)
+	}
 
 	if _, err := fm.Run(context.Background()); err != nil {
 		fmt.Println("Mesh finished with error:", err)
@@ -280,7 +284,7 @@ func getMesh() (*fmesh.FMesh, error) {
 
 - **[F-Mesh Repository](https://github.com/hovsep/fmesh)** - Main framework
 - **[F-Mesh Wiki](https://github.com/hovsep/fmesh/wiki)** - Complete documentation
-- **[F-Mesh Hub](https://github.com/hovsep/fmesh-hub)** - Extensions: exporters (DOT and other formats) and plugins
+- **[F-Mesh Hub](https://github.com/hovsep/fmesh-hub)** - Extensions: exporters (DOT and other formats), plugins, state stores and tools
 - **[Flow-Based Programming](https://jpaulm.github.io/fbp/)** - Learn about FBP (by J. Paul Morrison)
 
 ---
