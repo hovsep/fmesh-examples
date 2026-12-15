@@ -34,6 +34,8 @@ github.com/hovsep/fmesh-hub/export v0.0.0-20261215111533-37abac605b6d h1:rs1CZ3q
 github.com/hovsep/fmesh-hub/export v0.0.0-20261215111533-37abac605b6d/go.mod h1:8mZ8/Hs53oS+AtrUsKKNkowvakplviOtT4VtdTPVU9M=
 github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261215111533-37abac605b6d h1:HFQTkBxFsQ+j/Ww4SEHHkFItwmrB53FXzI/UIu+lfQE=
 github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261215111533-37abac605b6d/go.mod h1:mgaTYFreVpVsXWcH0PiSz4vyNLnnZM/UAywdJoT2YWM=
+github.com/hovsep/fmesh-hub/plugins/feed v0.0.0-20261215111533-37abac605b6d h1:LnWw7KN3X1X6f9pc4eEsMpOyQBo/COps9fc8364nm9o=
+github.com/hovsep/fmesh-hub/plugins/feed v0.0.0-20261215111533-37abac605b6d/go.mod h1:Y6z5NjNrcTEarzVKUjLZACEvlq6qKdn8ZxhUot6VGFY=
 github.com/lucasb-eyer/go-colorful v1.3.0 h1:2/yBRLdWBZKrf7gB40FoiKfAWYQ0lqNcbuQwVHXptag=
 github.com/lucasb-eyer/go-colorful v1.3.0/go.mod h1:R4dSotOR9KMtayYi1e77YzuveK+i7ruzyGqttikkLy0=
 github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWEY=

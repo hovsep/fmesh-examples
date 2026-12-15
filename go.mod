@@ -10,6 +10,7 @@ require (
 	github.com/hovsep/fmesh v1.18.1-0.20261215110638-b174319f3e5a
 	github.com/hovsep/fmesh-hub/export v0.0.0-20261215111533-37abac605b6d
 	github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261215111533-37abac605b6d
+	github.com/hovsep/fmesh-hub/plugins/feed v0.0.0-20261215111533-37abac605b6d
 	github.com/stretchr/testify v1.12.1
 )
 
