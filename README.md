@@ -50,6 +50,7 @@ Examples are grouped by what they teach, not by what they compute. Start at the 
 | [Load Balancer](./patterns/load_balancer) | Indexed ports and component state: round-robin across N workers |
 | [Tree Search](./patterns/tree_search) | A generated tree, one component per node: a search goes down as a wave, one level per cycle, and the answers merge on the way back up |
 | [Async Input](./patterns/async_input) | Driving a mesh from outside: signals injected on a ticker, results drained into a channel |
+| [Sensor Feed](./patterns/sensor_feed) | Feeding a running mesh: the hub `feed` plugin delivers sensor readings from a channel between cycles, one `Run` for the whole stream |
 | [Retry](./patterns/retry) | Retrying a failing activation: temporary errors get another attempt with backoff, permanent ones do not |
 | [State Machine](./patterns/state_machine) | An FSM out of nothing but fmesh: states are components, transitions are pipes, the current state is a mesh metadata entry — the mesh graph is the state diagram |
 | [Actor Model](./patterns/actor_model) | Actors out of plain components: mailboxes, a router, ask/reply, `become` and a supervisor that restarts a crashed account; state changes only in response to messages |
