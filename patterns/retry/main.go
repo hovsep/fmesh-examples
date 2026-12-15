@@ -17,7 +17,6 @@ const (
 	componentFetch = "fetch"
 	portName       = "name"
 	portBody       = "body"
-	stateAttempts  = "attempts"
 	maxAttempts    = 5
 	flakyFailures  = 2 // the fetcher fails this many times before it succeeds
 )
@@ -33,7 +32,8 @@ func main() {
 	fmt.Println("A permanent error (not found) is not retried.")
 	fmt.Println()
 
-	fm, err := getMesh()
+	svc := &flakyService{}
+	fm, err := getMesh(svc)
 	if err != nil {
 		fmt.Println("Failed to build mesh:", err)
 		os.Exit(1)
@@ -49,7 +49,7 @@ func main() {
 	}
 
 	for _, name := range []string{"report.csv", "missing.csv"} {
-		body, attempts, err := fetch(fm, name)
+		body, attempts, err := fetch(fm, svc, name)
 		if err != nil {
 			fmt.Printf("%s: failed after %d attempt(s): %v\n", name, attempts, err)
 			continue
@@ -58,42 +58,52 @@ func main() {
 	}
 }
 
+// flakyService stands for the remote side. It counts the calls it gets, so the
+// count lives outside the mesh: WithRetry sets the component's State back
+// before each new attempt, so a counter kept there would never pass 1.
+type flakyService struct {
+	calls int
+}
+
+// get fails with errTemporary for the first flakyFailures calls, then returns the contents
+func (s *flakyService) get(name string) (string, error) {
+	s.calls++
+	fmt.Printf("  attempt %d: fetching %s\n", s.calls, name)
+
+	if name == "missing.csv" {
+		return "", fmt.Errorf("%s: %w", name, errNotFound)
+	}
+	if s.calls <= flakyFailures {
+		return "", fmt.Errorf("%s: %w", name, errTemporary)
+	}
+	return "contents of " + name, nil
+}
+
 // fetch runs the mesh once for one file name and reports how many attempts the activation took
-func fetch(fm *fmesh.FMesh, name string) (string, int, error) {
+func fetch(fm *fmesh.FMesh, svc *flakyService, name string) (string, int, error) {
+	svc.calls = 0
 	fetcher := fm.ComponentByName(componentFetch)
-	fetcher.State().Set(stateAttempts, 0)
 	if err := fetcher.InputByName(portName).PutSignals(signal.New(name)); err != nil {
 		return "", 0, fmt.Errorf("put name: %w", err)
 	}
 
-	_, runErr := fm.Run(context.Background())
-	attempts, err := fetcher.State().GetTyped[int](stateAttempts)
-	if err != nil {
-		return "", 0, errors.Join(runErr, err)
+	if _, err := fm.Run(context.Background()); err != nil {
+		return "", svc.calls, err
 	}
-	if runErr != nil {
-		return "", attempts, runErr
-	}
-	return fetcher.OutputByName(portBody).Signals().FirstPayloadOrDefault(""), attempts, nil
+	return fetcher.OutputByName(portBody).Signals().FirstPayloadOrDefault(""), svc.calls, nil
 }
 
-func getMesh() (*fmesh.FMesh, error) {
+func getMesh(svc *flakyService) (*fmesh.FMesh, error) {
 	fetcher, err := component.New(componentFetch,
 		component.WithDescription("Fetches a file from a flaky service"),
 		component.WithInputs(portName),
 		component.WithOutputs(portBody),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			attempt := this.State().UpdateAndGet(stateAttempts, func(old any) any { return old.(int) + 1 }).(int)
-			name := this.InputByName(portName).Signals().FirstPayloadOrDefault("")
-			fmt.Printf("  attempt %d: fetching %s\n", attempt, name)
-
-			if name == "missing.csv" {
-				return fmt.Errorf("%s: %w", name, errNotFound)
+			body, err := svc.get(this.InputByName(portName).Signals().FirstPayloadOrDefault(""))
+			if err != nil {
+				return err
 			}
-			if attempt <= flakyFailures {
-				return fmt.Errorf("%s: %w", name, errTemporary)
-			}
-			return this.OutputByName(portBody).PutSignals(signal.New("contents of " + name))
+			return this.OutputByName(portBody).PutSignals(signal.New(body))
 		}),
 		// WithRetry caps the attempts; WithRetryIf picks which errors are worth another one
 		component.WithRetry(maxAttempts),
