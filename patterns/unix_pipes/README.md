@@ -20,7 +20,7 @@ The input is a web server access log (`ip method path status`). The report has t
 - **Concurrency is free.** Commands that are ready in the same cycle run at the same time, as separate processes. The run prints each cycle, so you can watch the three branches advance side by side.
 - **The join waits.** The branches have different lengths, so the `report` would otherwise run on whichever section arrives first. `component.RequireInputs` keeps what arrived and waits for the rest; the run log shows `report (waiting)` until the longest branch finishes.
 - **Port names order the report.** A component reads its inputs in port-name order, so naming the report's ports `a_requests`, `b_clients`, `c_errors` fixes the order of the sections, whatever order the branches finish in.
-- Notable APIs: `component.Sequential` with `component.RequireInputs`, `this.Inputs().Signals()`, `sig.As[string]()`, a mesh-level `AfterCycle` hook reading `ActivationResults()` and `component.IsWaitingForInput`.
+- Notable APIs: `component.Sequential` with `component.RequireInputs`, `this.Inputs().Signals()`, `sig.As[string]()`, a mesh-level `AfterCycle` hook reading `ActivationResults()` and `ActivationResult.IsWaiting()`.
 
 The same job in bash, for comparison:
 
