@@ -11,6 +11,7 @@ require (
 	github.com/hovsep/fmesh-hub/export v0.0.0-20261215111533-37abac605b6d
 	github.com/hovsep/fmesh-hub/plugins/autowire v0.0.0-20261215111533-37abac605b6d
 	github.com/hovsep/fmesh-hub/plugins/feed v0.0.0-20261215111533-37abac605b6d
+	github.com/hovsep/fmesh-hub/plugins/statestore-files v0.0.0-20261215111533-37abac605b6d
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -26,6 +27,7 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.5.0 // indirect
 	github.com/emicklei/dot v1.11.0 // indirect
 	github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f // indirect
+	github.com/hovsep/fmesh-hub/plugins/statestore v0.0.0-20261215111533-37abac605b6d // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/mattn/go-localereader v0.0.1 // indirect

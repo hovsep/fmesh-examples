@@ -19,6 +19,7 @@
 /patterns/tree_search/tree_search
 /patterns/retry/retry
 /patterns/sensor_feed/sensor_feed
+/patterns/persistent_state/persistent_state
 /patterns/rule_engine/rule_engine
 /patterns/dns/dns
 /patterns/state_machine/state_machine
@@ -41,5 +42,6 @@
 /graphics/graphviz/cycle-*.dot
 /graphics/graphviz/cycle-*.png
 /patterns/tree_search/frames/
+/patterns/persistent_state/state/
 /web/validation/main.wasm
 /web/validation/wasm_exec.js

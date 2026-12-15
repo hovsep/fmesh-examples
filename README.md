@@ -48,6 +48,7 @@ Examples are grouped by what they teach, not by what they compute. Start at the 
 | [FPGA](./patterns/fpga) | A board of generic logic cells flashed at runtime from a Verilog-like file: the same mesh becomes an adder, then a counter |
 | [Hypergraph](./patterns/hypergraph) | Edges that join many nodes to many: a chemical plant where every reaction is one component with one input for all its reactants and one output for all its products, firing only when every reactant is there |
 | [Load Balancer](./patterns/load_balancer) | Indexed ports and component state: round-robin across N workers |
+| [Persistent State](./patterns/persistent_state) | State that outlives the process: the hub `statestore` plugin keeps a visit counter in files, so each run goes on from the last |
 | [Tree Search](./patterns/tree_search) | A generated tree, one component per node: a search goes down as a wave, one level per cycle, and the answers merge on the way back up |
 | [Async Input](./patterns/async_input) | Driving a mesh from outside: signals injected on a ticker, results drained into a channel |
 | [Sensor Feed](./patterns/sensor_feed) | Feeding a running mesh: the hub `feed` plugin delivers sensor readings from a channel between cycles, one `Run` for the whole stream |
