@@ -18,6 +18,7 @@
 /patterns/nesting/nesting
 /patterns/tree_search/tree_search
 /patterns/retry/retry
+/patterns/sensor_feed/sensor_feed
 /patterns/rule_engine/rule_engine
 /patterns/dns/dns
 /patterns/state_machine/state_machine
