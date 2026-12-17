@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/charmbracelet/bubbles v1.0.1
 	github.com/charmbracelet/bubbletea v1.3.11
-	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/guptarohit/asciigraph v0.10.0
 	github.com/hovsep/fmesh v1.19.0
 	github.com/hovsep/fmesh-hub/export v0.0.0-20261215114741-481071a44197
