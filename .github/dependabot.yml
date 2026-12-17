@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # fmesh and fmesh-hub releases land as one PR per day at most, so a new
+  # release moves every pin together.
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    groups:
+      fmesh:
+        patterns:
+          - "github.com/hovsep/*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
